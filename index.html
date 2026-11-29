@@ -3146,6 +3146,23 @@
 .qr-sheet-foot { text-align: center; margin-top: 12px; font-size: 12.5px; }
 .qr-sheet-foot a { color: var(--green-dark); font-weight: 700; text-decoration: none; }
 .qr-big { max-width: 88vw; max-height: 88vh; border-radius: 14px; background: #fff; }
+
+/* 底部「二维码」弹窗：和打印页一样的卡片样式 */
+.qr-sheet-card { max-width: 780px; }
+.qr-sheet-grid { gap: 14px; }
+.qr-cell {
+  border: 1.5px dashed #b9c4cf; border-radius: 14px; padding: 14px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fff;
+}
+.qr-cell .qc-brand { font-size: 10.5px; color: #6b7280; letter-spacing: .18em; font-weight: 700; }
+.qr-cell .qc-no { font-size: 26px; font-weight: 900; color: #145a3a; letter-spacing: -.01em; line-height: 1.15; }
+.qr-cell img { width: 160px; max-width: 90%; margin: 4px 0 2px; }
+.qr-cell .qc-tip { font-size: 11.5px; color: #4b5563; }
+.qr-cell.total { flex-direction: row; gap: 16px; padding: 16px; justify-content: center; }
+.qr-cell.total img { width: 130px; margin: 0; }
+.qr-cell.total .qc-total-info { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.qr-cell.total .qc-no { font-size: 30px; }
+.qr-cell.total .qc-tip { font-size: 12.5px; }
 </style>
 </head>
 <body>
@@ -6037,7 +6054,7 @@
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.61.13";
+  var APP_VER = "v3.61.14";
   var APP_DATE = "2026-11-30";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6049,6 +6066,10 @@
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.61.14", date: "2026-11-30", sum: "二维码弹窗改成打印页卡片样式", items: [
+      "调整 底部「二维码」弹窗改用和打印页一致的卡片：虚线边框、店名、桌号大字、二维码、底部提示，总码独占第一行",
+      "测试 本地验证 7 张卡片显示正常"
+    ] },
     { ver: "v3.61.13", date: "2026-11-30", sum: "底部加二维码按钮，弹出七张码", items: [
       "新增 页面底部工具栏「二维码」按钮，点开弹出总码与 6 张桌码，点图片看大图、手机上长按保存",
       "新增 弹窗底部「打开打印页」直达 A4 打印页面",
@@ -6122,14 +6143,6 @@
       "调整 客人端台费按分钟向上取整（不足 1 分钟按 1 分钟），与主系统计费口径一致，会员扣卡只抵扣台费、零食饮料单独结算",
       "修复 客人勾选零食同步到桌台时重复叠加：客人页记录的已同步快照在回读桌台时先减掉，确认结束 / 刷新 / 主系统保存都不再翻倍",
       "测试 界面测试新增隔夜自助结账用例，覆盖待对账列表、实收结算、会员 ID、未结算挂起"
-    ] },
-    { ver: "v3.60.0", date: "2026-11-27", sum: "鸭嘴兽口味也能在编辑里排序", items: [
-      "新增 鸭嘴兽编辑弹窗加「≡ 排序」，沿用零食那套：真实卡片 + 本代别序号、↑↓ 一步一移（按住连续挪）、顶 / 底 一步到本组最前最后、点序号直接输目标位置、一键整理（按名称 / 按库存 / 售罄沉底）并支持撤销",
-      "调整 鸭嘴兽菜单卡片去掉 ⠿ 拖动把手，卡片整块点一下即加购",
-      "排序按一代 / 二代分组，卡片不显示单价、第二行显示英文名",
-      "移除 鸭嘴兽卡片拖动排序与整套卡片拖动机制（浮动卡、让位动画、拖动自动滚动）",
-      "修复 排序视图在夜间模式下的配色（浅底按钮与卡片改为深色）",
-      "测试 界面测试用「鸭嘴兽编辑弹窗排序」用例替换原拖动用例，夜间模式审计通过"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -7068,16 +7081,21 @@
   function openQrSheet() {
     var ov = document.createElement("div");
     ov.className = "qr-sheet";
+    // 排版和「桌码-打印」页面一致：虚线卡片、桌号大字、二维码、底部提示
     var cells = "";
     for (var i = 1; i <= TABLE_COUNT; i++) {
-      cells += '<div class="qr-cell"><img src="二维码/桌码/' + i + '.png" alt="' + i + ' 号桌">' +
-        '<div>' + i + ' 号桌</div></div>';
+      cells += '<div class="qr-cell"><div class="qc-brand">天胡麻将馆</div>' +
+        '<div class="qc-no">' + i + ' 号桌</div>' +
+        '<img src="二维码/桌码/' + i + '.png" alt="' + i + ' 号桌">' +
+        '<div class="qc-tip">自助结账 · 付款后直接走</div></div>';
     }
     ov.innerHTML = '<div class="qr-sheet-card">' +
       '<div class="qr-sheet-head"><b>📱 二维码</b><span>点二维码看大图 · 手机上长按保存</span>' +
       '<button type="button" class="qr-sheet-close" aria-label="关闭">✕</button></div>' +
       '<div class="qr-sheet-grid">' +
-      '<div class="qr-cell total" data-qr="二维码/总码.png"><img src="二维码/总码.png" alt="总码"><div>总码 · 扫码选桌（开台 / 结账）</div></div>' +
+      '<div class="qr-cell total" data-qr="二维码/总码.png"><img src="二维码/总码.png" alt="总码">' +
+      '<div class="qc-total-info"><div class="qc-brand">天胡麻将馆</div><div class="qc-no">总码</div>' +
+      '<div class="qc-tip">扫码选桌 · 开台 / 结账</div></div></div>' +
       cells +
       '</div>' +
       '<div class="qr-sheet-foot"><a href="桌码-打印.html" target="_blank">🖨 打开打印页（A4 一次打全）</a></div>' +
