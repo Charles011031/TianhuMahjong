@@ -32,6 +32,12 @@
   .brand { font-size: 3.6mm; color: #6b7280; letter-spacing: .18em; font-weight: 700; }
   .no { font-size: 12mm; font-weight: 900; letter-spacing: -.02em; color: #145a3a; line-height: 1.1; }
   .card img { width: 62mm; height: 62mm; display: block; }
+  .card.total {
+    grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: center;
+    gap: 10mm; padding: 6mm; min-height: 72mm;
+  }
+  .card.total img { width: 52mm; height: 52mm; }
+  .card.total .total-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2mm; }
   .tip { font-size: 3.6mm; color: #4b5563; text-align: center; line-height: 1.7; }
   .tip b { color: #1d7a4f; }
   .page-tip { max-width: 210mm; margin: 16px auto 0; font-size: 12px; color: #6b7280; line-height: 1.8; }
@@ -65,11 +71,12 @@
   "use strict";
   var N = 6;
   var html = '<div class="card total">' +
+    '<img src="二维码/总码.png" alt="总码：扫码选桌">' +
+    '<div class="total-info">' +
     '<div class="brand">天胡麻将馆</div>' +
     '<div class="no" style="font-size:10mm;">总码</div>' +
-    '<img src="二维码/总码.png" alt="总码：扫码选桌">' +
     '<div class="tip"><b>扫码选桌</b> · 开台 / 结账</div>' +
-    '</div>';
+    '</div></div>';
   for (var i = 1; i <= N; i++) {
     html += '<div class="card">' +
       '<div class="brand">天胡麻将馆</div>' +
