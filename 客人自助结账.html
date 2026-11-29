@@ -639,27 +639,39 @@
   }
   function cartTotal() {
     var sum = 0;
-    S.goods.forEach(function (g) {
-      var q = S.cart[g.id] || 0;
-      if (q > 0) sum += q * g.price;
-    });
+    mergedExtras().forEach(function (x) { sum += (Number(x.price) || 0) * (Number(x.qty) || 0); });
     return round2(sum);
   }
   function billTotal() { return round2(fareOf() + cartTotal()); }
   function cntItems() {
     var n = 0;
-    S.goods.forEach(function (g) { n += (S.cart[g.id] || 0); });
+    mergedExtras().forEach(function (x) { n += (Number(x.qty) || 0); });
     return n;
   }
-  function itemsList() {
+  // 客人自己勾的那部分（不含系统挂账的）
+  function cartItems() {
     return S.goods.filter(function (g) { return (S.cart[g.id] || 0) > 0; })
       .map(function (g) { return { id: g.id, name: g.name, price: g.price, qty: S.cart[g.id] }; });
   }
+  // 账单里的零食 = 系统挂账的（baseExtras）+ 客人自己勾的（cart）
+  function itemsList() {
+    var out = [];
+    var seen = {};
+    (S.baseExtras || []).forEach(function (x) {
+      if (!x || !x.name) return;
+      seen[x.name] = true;
+      out.push({ id: x.name, name: x.name, price: Number(x.price) || 0, qty: Number(x.qty) || 0 });
+    });
+    cartItems().forEach(function (it) {
+      if (seen[it.name]) return;
+      out.push(it);
+    });
+    return out;
+  }
   function cartRows() {
     var rows = "";
-    S.goods.forEach(function (g) {
-      var q = S.cart[g.id] || 0;
-      if (q > 0) rows += '<div class="row"><span>' + esc(g.name) + " × " + q + '</span><b>' + money(q * g.price) + '</b></div>';
+    mergedExtras().forEach(function (x) {
+      rows += '<div class="row"><span>' + esc(x.name) + " × " + x.qty + '</span><b>' + money(x.qty * (Number(x.price) || 0)) + '</b></div>';
     });
     return rows || '<div class="row muted"><span>零食饮料</span><span>还没加</span></div>';
   }
@@ -1133,7 +1145,7 @@
       if (!x || !x.name) return;
       merge[x.name] = { name: x.name, price: num(x.price, 0), qty: num(x.qty, 0) };
     });
-    itemsList().forEach(function (it) {
+    cartItems().forEach(function (it) {
       merge[it.name] = merge[it.name] || { name: it.name, price: it.price, qty: 0 };
       merge[it.name].qty += it.qty;
     });
