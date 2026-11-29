@@ -3117,6 +3117,35 @@
   #guestPaySection .gp-item { flex-wrap: wrap; }
   #guestPaySection .gp-shot .gp-receipt { width: 120px; max-height: 170px; }
 }
+
+/* 底部「📱 二维码」弹窗 */
+.qr-sheet {
+  position: fixed; inset: 0; background: rgba(15,23,42,.62); z-index: 9998;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.qr-sheet-card {
+  background: #fff; border-radius: 18px; padding: 16px; width: 100%; max-width: 460px;
+  max-height: 88vh; overflow-y: auto; box-shadow: 0 24px 60px rgba(0,0,0,.35);
+}
+.qr-sheet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.qr-sheet-head b { font-size: 16px; }
+.qr-sheet-head span { font-size: 11.5px; color: var(--muted); flex: 1; }
+.qr-sheet-close {
+  border: none; background: #f3f4f6; border-radius: 50%; width: 30px; height: 30px;
+  font-size: 15px; font-family: inherit; cursor: pointer; color: #374151;
+}
+.qr-sheet-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.qr-cell { text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.qr-cell img { width: 100%; max-width: 150px; border-radius: 8px; display: block; margin: 0 auto 6px; cursor: zoom-in; }
+.qr-cell div { font-size: 12px; color: var(--muted); font-weight: 700; }
+.qr-cell.total {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px;
+}
+.qr-cell.total img { width: 110px; margin: 0; flex: 0 0 auto; }
+.qr-cell.total div { font-size: 13px; color: var(--ink); }
+.qr-sheet-foot { text-align: center; margin-top: 12px; font-size: 12.5px; }
+.qr-sheet-foot a { color: var(--green-dark); font-weight: 700; text-decoration: none; }
+.qr-big { max-width: 88vw; max-height: 88vh; border-radius: 14px; background: #fff; }
 </style>
 </head>
 <body>
@@ -3631,6 +3660,7 @@
     <button id="exportXlsx" class="btn-export">导出 Excel</button>
     <button id="connectGoogle" class="btn-ghost">连接 Firebase</button>
     <button id="dataBtn" class="btn-ghost">备份/恢复</button>
+    <button id="qrBtn" class="btn-ghost">📱 二维码</button>
     <span id="syncStatus" class="sync-status"></span>
   </div>
   <div class="foot-ver" id="footVerWrap"><span id="footVer"></span></div>
@@ -6007,7 +6037,7 @@
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.61.12";
+  var APP_VER = "v3.61.13";
   var APP_DATE = "2026-11-30";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6019,6 +6049,11 @@
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.61.13", date: "2026-11-30", sum: "底部加二维码按钮，弹出七张码", items: [
+      "新增 页面底部工具栏「二维码」按钮，点开弹出总码与 6 张桌码，点图片看大图、手机上长按保存",
+      "新增 弹窗底部「打开打印页」直达 A4 打印页面",
+      "测试 本地验证弹窗、7 张图加载、总码独占第一行、点图放大"
+    ] },
     { ver: "v3.61.12", date: "2026-11-30", sum: "桌码打印页总码独占第一行", items: [
       "调整 桌码打印页总码改成独占第一行（横版：左二维码右文字），6 张桌码在下面 2 列排列",
       "调整 6 张桌码与总码图片重新生成并上传，桌码指向 `guest-checkout.html`、总码指向 `select-table.html`"
@@ -6095,14 +6130,6 @@
       "移除 鸭嘴兽卡片拖动排序与整套卡片拖动机制（浮动卡、让位动画、拖动自动滚动）",
       "修复 排序视图在夜间模式下的配色（浅底按钮与卡片改为深色）",
       "测试 界面测试用「鸭嘴兽编辑弹窗排序」用例替换原拖动用例，夜间模式审计通过"
-    ] },
-    { ver: "v3.59.0", date: "2026-11-27", sum: "商品排序改成编辑弹窗里用卡片排", items: [
-      "新增 编辑商品菜单工具条加「≡ 排序」，切换到真实卡片视图（照片 / 名称 / 单价 / 库存 + 本组序号），卡片上 ↑↓ 一步一移且按住不放连续挪、顶 / 底 一步到本组最前最后、点序号直接输目标位置、工具条一键整理（按名称 / 按价格 / 按库存 / 售罄沉底）并支持撤销",
-      "调整 主菜单零食卡片去掉 ⠿ 拖动把手，卡片整块点一下即加购，排序入口统一收进编辑弹窗",
-      "调整 排序只在同分类内生效，售罄卡标灰并注明「售罄·会沉底」，保存按钮在有顺序改动时显示「保存顺序」",
-      "优化 排序与改价 / 库存走同一个保存链路，关闭弹窗前提示顺序改动",
-      "移除 主菜单卡片拖动排序与拖动自动滚动逻辑（鸭嘴兽口味仍保留拖动）",
-      "测试 界面测试用「编辑弹窗排序」用例替换原拖动用例，覆盖 ↑↓ / 顶底 / 序号跳位 / 保存前后顺序与零网络请求"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -7036,6 +7063,45 @@
       }
     });
   })();
+
+  // 底部「📱 二维码」：弹出总码 + 6 张桌码（截图/长按保存，或去打印页）
+  function openQrSheet() {
+    var ov = document.createElement("div");
+    ov.className = "qr-sheet";
+    var cells = "";
+    for (var i = 1; i <= TABLE_COUNT; i++) {
+      cells += '<div class="qr-cell"><img src="二维码/桌码/' + i + '.png" alt="' + i + ' 号桌">' +
+        '<div>' + i + ' 号桌</div></div>';
+    }
+    ov.innerHTML = '<div class="qr-sheet-card">' +
+      '<div class="qr-sheet-head"><b>📱 二维码</b><span>点二维码看大图 · 手机上长按保存</span>' +
+      '<button type="button" class="qr-sheet-close" aria-label="关闭">✕</button></div>' +
+      '<div class="qr-sheet-grid">' +
+      '<div class="qr-cell total" data-qr="二维码/总码.png"><img src="二维码/总码.png" alt="总码"><div>总码 · 扫码选桌（开台 / 结账）</div></div>' +
+      cells +
+      '</div>' +
+      '<div class="qr-sheet-foot"><a href="桌码-打印.html" target="_blank">🖨 打开打印页（A4 一次打全）</a></div>' +
+      '</div>';
+    ov.addEventListener("click", function (e) {
+      if (e.target === ov) { ov.remove(); return; }
+      var close = e.target.closest ? e.target.closest(".qr-sheet-close") : null;
+      if (close) { ov.remove(); return; }
+      var img = e.target.closest ? e.target.closest(".qr-cell img") : null;
+      if (img) {
+        var big = document.createElement("div");
+        big.className = "qr-sheet";
+        big.style.zIndex = "10000";
+        big.innerHTML = '<img class="qr-big" src="' + img.getAttribute("src") + '" alt="二维码大图">';
+        big.addEventListener("click", function () { big.remove(); });
+        document.body.appendChild(big);
+      }
+    });
+    document.body.appendChild(ov);
+  }
+  try {
+    var qb = document.getElementById("qrBtn");
+    if (qb) qb.addEventListener("click", openQrSheet);
+  } catch (e) {}
 
   // "HH:MM" → 分钟数（用来排序；解析不出来返回 -1）
   function timeMinutes(str) {
