@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🀄 自助结账 · 天胡麻将馆</title>
+<style>
+  :root {
+    --green: #1d7a4f;
+    --green-dark: #145a3a;
+    --green-soft: #e8f3ee;
+    --bg: #f4f6f5;
+    --card: #fff;
+    --ink: #1f2933;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --red: #d93025;
+    --amber: #b45309;
+    --blue: #1a56db;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.6;
+    min-height: 100vh;
+  }
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+  header {
+    background: linear-gradient(135deg, var(--green), var(--green-dark)); color: #fff;
+    padding: 18px 18px 16px;
+  }
+  header .shop { font-size: 13px; opacity: .85; font-weight: 600; }
+  header h1 { font-size: 24px; font-weight: 800; letter-spacing: -.01em; margin-top: 2px; }
+  header .sub { font-size: 12px; opacity: .85; margin-top: 2px; }
+  main { flex: 1; padding: 12px 14px 110px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; padding: 5px 0; }
+  .row.muted { color: var(--muted); font-size: 12.5px; }
+  .div { height: 1px; background: var(--line); margin: 8px 0; }
+  .total { font-size: 32px; font-weight: 800; letter-spacing: -.03em; }
+  .cny { color: var(--amber); font-size: 13px; }
+  .cny b { font-size: 14px; }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.7; }
+  .btn {
+    display: block; width: 100%; border: none; border-radius: 13px; padding: 15px;
+    font-size: 16px; font-weight: 800; background: var(--green); color: #fff;
+    font-family: inherit; cursor: pointer; margin-top: 10px; transition: .12s;
+  }
+  .btn:active { transform: scale(.985); }
+  .btn.ghost { background: #fff; color: var(--green-dark); border: 1.5px solid #cfe3d8; }
+  .btn.blue { background: var(--blue); }
+  .btn:disabled { opacity: .5; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn { flex: 1; }
+  .live { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .live b { color: var(--green-dark); font-size: 15px; }
+  .goods { display: grid; gap: 8px; }
+  .good { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .good.out { opacity: .5; }
+  .good .ic { width: 42px; height: 42px; border-radius: 10px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-size: 22px; flex: 0 0 auto; overflow: hidden; }
+  .good .ic img { width: 100%; height: 100%; object-fit: cover; }
+  .good .info { flex: 1; min-width: 0; }
+  .good .info b { font-size: 14px; display: block; }
+  .good .info small { font-size: 11.5px; color: var(--muted); }
+  .good .act { display: flex; align-items: center; gap: 6px; }
+  .good .act button {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: #fff;
+    font-size: 17px; font-weight: 800; color: var(--green-dark); font-family: inherit; cursor: pointer; line-height: 1;
+  }
+  .good .act b { min-width: 18px; text-align: center; font-size: 15px; }
+  .choices { display: grid; gap: 8px; }
+  .choice {
+    display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px; font-family: inherit; cursor: pointer; text-align: left;
+    font-size: 14px; font-weight: 700; color: var(--ink); width: 100%;
+  }
+  .choice .ic { font-size: 20px; }
+  .choice small { display: block; font-weight: 500; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .search { display: flex; align-items: center; gap: 8px; background: #f3f4f6; border-radius: 10px; padding: 10px 12px; }
+  .search input { border: none; background: transparent; font-size: 16px; width: 100%; outline: none; font-family: inherit; color: var(--ink); }
+  .cands { display: grid; gap: 8px; margin-top: 10px; }
+  .cand {
+    display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 12px; font-family: inherit; cursor: pointer; text-align: left; width: 100%;
+  }
+  .cand .ava { width: 36px; height: 36px; border-radius: 50%; background: var(--green-soft); color: var(--green-dark); font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .cand .info { flex: 1; min-width: 0; }
+  .cand .info b { display: block; font-size: 14px; }
+  .cand .info small { font-size: 11.5px; color: var(--muted); }
+  .cand .ok { color: var(--green); font-weight: 800; }
+  .member {
+    background: linear-gradient(135deg, #16382a, #0f2b1f); color: #e8f3ee;
+    border-radius: 16px; padding: 16px; margin-bottom: 10px;
+  }
+  .member .name { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .member .vip { font-size: 9.5px; font-weight: 800; background: #34d399; color: #062f1e; border-radius: 99px; padding: 2px 8px; }
+  .member .sub { font-size: 11.5px; color: #9fb8ac; margin-top: 3px; }
+  .member .bal { margin-top: 12px; display: flex; align-items: baseline; gap: 8px; }
+  .member .bal b { font-size: 30px; letter-spacing: -.03em; color: #fff; }
+  .member .bal span { font-size: 11px; color: #9fb8ac; }
+  .member .after { font-size: 11px; color: #a7f3d0; margin-top: 2px; }
+  .qr { text-align: center; padding: 10px 0; }
+  .qr .payqr { width: 240px; max-width: 80%; display: block; margin: 12px auto 0; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  .qr .amt { font-size: 30px; font-weight: 800; letter-spacing: -.03em; }
+  .qr .amt small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+  .bank { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .bank .t { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+  .bank .r { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed var(--line); }
+  .bank .r:last-child { border-bottom: none; }
+  .bank .r b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .ch { display: flex; gap: 6px; align-items: center; margin: 10px 0; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+  .ch button {
+    border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 7px 14px;
+    font-size: 12.5px; font-weight: 700; color: #374151; font-family: inherit; cursor: pointer;
+  }
+  .ch button.on { background: var(--green-soft); border-color: #b9dcc9; color: var(--green-dark); }
+
+  .upload-thumb {
+    display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 10px; margin: 8px 0; cursor: pointer;
+  }
+  .upload-thumb .mini {
+    width: 38px; height: 48px; border-radius: 6px; background: linear-gradient(135deg, #07c160, #05a34f);
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 9px;
+  }
+  .upload-thumb .txt { font-size: 12px; color: #374151; line-height: 1.5; }
+  .upload-thumb .txt b { display: block; font-size: 12.5px; }
+
+  .stop-items { margin: 2px 0 4px 16px; }
+  .stop-item { font-size: 12px; color: var(--muted); padding: 1px 0; }
+  .stop-item b { color: #374151; }
+  .bill-veil {
+    position: fixed; inset: 0; background: rgba(15,23,42,.6); z-index: 99;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .bill-card {
+    background: #fff; border-radius: 16px; max-width: 360px; width: 100%;
+    max-height: 86vh; overflow-y: auto; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  }
+  .bill-title { font-size: 18px; font-weight: 800; }
+  .bill-sub { font-size: 11.5px; color: var(--muted); margin: 2px 0 10px; }
+  .b-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; color: #374151; gap: 10px; }
+  .b-row b { color: var(--ink); }
+  .b-items { margin: 4px 0 6px 14px; }
+  .b-item { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 2px 0; }
+  .b-item span:last-child { color: #374151; }
+  .b-div { height: 1px; background: var(--line); margin: 8px 0; }
+  .b-total b { font-size: 24px; }
+  .b-cny { color: var(--amber); font-size: 12.5px; }
+  .center { text-align: center; padding: 40px 16px; }
+  .center .check {
+    width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: var(--green);
+    color: #fff; font-size: 32px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 24px rgba(29,122,79,.3);
+  }
+  .center .warn-check { background: var(--amber); box-shadow: 0 10px 24px rgba(180,83,9,.25); }
+  .center b { font-size: 18px; display: block; margin-bottom: 6px; }
+  .center p { font-size: 13px; color: var(--muted); line-height: 1.75; }
+  .center .box { margin-top: 14px; background: #f2faf6; border: 1px solid #cfe8db; border-radius: 10px; padding: 10px; font-size: 13px; color: #14532d; }
+  .spinner { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto 14px; border: 3px solid #d7e6de; border-top-color: var(--green); animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .veil { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 8; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: #fff;
+    border-radius: 20px 20px 0 0; padding: 18px 16px 26px; box-shadow: 0 -16px 40px rgba(15,23,42,.22);
+    animation: up .18s ease;
+  }
+  @keyframes up { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+  .sheet .st { font-size: 17px; font-weight: 800; margin-bottom: 10px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%);
+    background: rgba(15,23,42,.9); color: #fff; font-size: 13px; padding: 9px 16px;
+    border-radius: 99px; opacity: 0; pointer-events: none; transition: .2s; z-index: 20; white-space: nowrap;
+  }
+  .toast.on { opacity: 1; }
+  .foot-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 12px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="shop" id="shopName">天胡麻将馆</div>
+    <h1 id="headTitle">自助结账</h1>
+    <div class="sub" id="headSub">扫桌上的码打开</div>
+  </header>
+  <main id="screen"></main>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+/* ============================================================
+   客人自助结账页（独立页面，不依赖 app.js）
+   - 真实模式：REST 读写 Firebase，URL ?t=3 指定桌号
+   - 演示模式：URL ?demo=1，用内置数据、不联网（本地试用/测试）
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var CFG = {
+    url: "https://tianhu-fd795-default-rtdb.asia-southeast1.firebasedatabase.app",
+    path: "tianhu-3ib4hdz526dyjp"
+  };
+  var Q = new URLSearchParams(location.search);
+  // 扫码进来一定带 ?t=桌号（真实模式）；本地双击打开（没有 t 参数）自动进演示模式，方便试用
+  var DEMO = Q.get("demo") === "1" || (!Q.get("t") && Q.get("demo") !== "0");
+  var tableNo = Number(Q.get("t") || (DEMO ? 3 : 0));
+
+  var DEFAULT_GOODS = [
+    { id: "cola", name: "可乐", price: 2.00, stock: 12, cat: "饮料", photo: "" },
+    { id: "chip", name: "薯片", price: 3.00, stock: 8, cat: "零食", photo: "" },
+    { id: "tea", name: "冰红茶", price: 3.50, stock: 20, cat: "饮料", photo: "" },
+    { id: "water", name: "矿泉水", price: 2.00, stock: 30, cat: "饮料", photo: "" }
+  ];
+  var DEFAULT_MEMBERS = [
+    { id: "m1", sid: "0421", name: "张伟", phone: "8821", bal: 126.50, deleted: false },
+    { id: "m2", sid: "3390", name: "张伟", phone: "3390", bal: 20.00, deleted: false },
+    { id: "m3", sid: "5120", name: "李娜", phone: "5120", bal: 58.00, deleted: false }
+  ];
+
+  var S = {
+    step: "load", err: "",
+    rate: 16, fx: 4.45, feeRate: 1.2,
+    tableNo: tableNo, tableName: (tableNo ? tableNo + " 号桌" : ""),
+    table: null,
+    goods: [], members: [],
+    cart: {},
+    stopTs: 0,
+    mode: "", member: null, snackMode: "",
+    payAud: 0, payCh: "", receipt: "", syncedExtras: [],
+    busy: false,
+    result: null
+  };
+  var $ = function (s) { return document.querySelector(s); };
+  var money = function (v) { return "$" + (Math.round(v * 100) / 100).toFixed(2); };
+  var cny = function (v) { return "¥" + (Math.round(v * 100) / 100).toFixed(2); };
+  var round2 = function (v) { return Math.round(v * 100) / 100; };
+  var ceil2 = function (v) { v = Math.round(v * 100 * 1e6) / 1e6; return Math.ceil(v - 1e-6) / 100; };
+  var num = function (v, d) { var n = parseFloat(v); return isNaN(n) ? d : n; };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var fmtHM = function (ts) { var d = new Date(ts); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
+  var fmtDate = function (ts) { var d = new Date(ts); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  function durText(ms) {
+    var m = Math.max(0, Math.floor(ms / 60000));
+    var h = Math.floor(m / 60); m = m % 60;
+    return (h ? h + " 小时 " : "") + m + " 分钟";
+  }
+
+  /* ---------- Firebase REST ---------- */
+  function fbUrl(node) { return CFG.url + "/shops/" + CFG.path + (node ? "/" + node : "") + ".json"; }
+  function fbGet(node) {
+    return fetch(fbUrl(node), { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+  function fbWrite(node, obj, method) {
+    return fetch(fbUrl(node), {
+      method: method || "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(obj)
+    }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  function toast(msg) {
+    var el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove("on"); }, 2200);
+  }
+
+  /* ---------- 解析 ---------- */
+  function rowsArr(rows) {
+    if (!rows) return [];
+    return Array.isArray(rows) ? rows : Object.keys(rows).map(function (k) { return rows[k]; });
+  }
+  function parseSettings(rows) {
+    var by = {};
+    rowsArr(rows).forEach(function (r) { if (r && r.key) by[r.key] = r.value; });
+    S.rate = num(by["每小时价格"], 16);
+    S.fx = num(by["汇率(人民币/澳币)"], 4.45);
+    S.feeRate = num(by["刷卡手续费%"], 1.2);
+  }
+  function parseTable(rows) {
+    var arr = rows ? (Array.isArray(rows) ? rows : Object.keys(rows).map(function (k) { return rows[k]; })) : [];
+    for (var i = 0; i < arr.length; i++) {
+      if (Number(arr[i].no) === S.tableNo) return arr[i];
+    }
+    return null;
+  }
+  function parseGoods(rows) {
+    var arr = rows ? (Array.isArray(rows) ? rows : Object.keys(rows).map(function (k) { return rows[k]; })) : [];
+    return arr.filter(function (g) {
+      return g && g.name && !g.deleted;
+    }).map(function (g) {
+      return {
+        id: g.id, name: g.name, price: num(g.price, 0),
+        stock: num(g.stock, 0), cat: g.cat || "", photo: g.photo || ""
+      };
+    }).filter(function (g) { return g.price > 0; });
+  }
+  function parseMembers(rows) {
+    var map = {};
+    var arr = rows ? (Array.isArray(rows) ? rows : Object.keys(rows).map(function (k) { return rows[k]; })) : [];
+    arr.forEach(function (r) {
+      if (!r || !r.memberId) return;
+      var m = map[r.memberId] || (map[r.memberId] = { id: r.memberId, name: "", phone: "", sid: "", bal: 0, deleted: false });
+      if (r.name) m.name = r.name;
+      if (r.phone) m.phone = r.phone;
+      if (r.sid) m.sid = String(r.sid);
+      if (r.deleted) m.deleted = true;
+      if (r.rechargeDate) m.bal += num(r.creditedAmount != null ? r.creditedAmount : r.payAmount, 0);
+      if (r.deductDate) m.bal -= num(r.deductAmount, 0);
+      if (r.adjustAmount) m.bal += num(r.adjustAmount, 0);
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).filter(function (m) { return !m.deleted && m.name; });
+  }
+
+  // 演示模式：直接读本机主系统（mahjong_timer_v4）的会员名单 / 商品，和系统里看到的一致
+  function localState() {
+    try { return JSON.parse(localStorage.getItem("mahjong_timer_v4") || "{}") || {}; } catch (e) { return {}; }
+  }
+  function localMembers() {
+    var arr = (localState().members || []);
+    return arr.filter(function (m) { return m && m.name; }).map(function (m) {
+      return { id: m.id || m.name, sid: String(m.sid || ""), name: m.name, phone: m.phone || "", bal: Number(m.balance) || 0, deleted: false };
+    });
+  }
+  function localGoods() {
+    var arr = (localState().snackMenu || []);
+    return arr.filter(function (g) { return g && g.name; }).map(function (g) {
+      return { id: g.id || g.name, name: g.name, price: Number(g.price) || 0,
+               stock: Number(g.stock) || 0, cat: g.cat || "", photo: g.photo || "" };
+    }).filter(function (g) { return g.price > 0; });
+  }
+  // 这张桌在「本机主系统」里的状态：主系统（mahjong_timer_v4.tables）优先，
+  // 主系统还是空闲时再用客人页自己开的台（mj_demo_table）
+  function localTable() {
+    var st = localState();
+    var t = (st.tables || {})[String(S.tableNo)] || null;
+    if (t && (Number(t.sessionStart) > 0 || Number(t.endedAt) > 0)) return t;
+    try {
+      var dt = JSON.parse(localStorage.getItem("mj_demo_table") || "null");
+      if (dt && Number(dt.tableNo) === S.tableNo) return dt;
+    } catch (e) {}
+    return t;
+  }
+  // 客人页改桌台时，顺手写回主系统的本地数据（主系统改时间也走同一份 → 两边永远一致）
+  function patchLocalTable(patch) {
+    try {
+      var st = JSON.parse(localStorage.getItem("mahjong_timer_v4") || "{}") || {};
+      st.tables = st.tables || {};
+      var t = st.tables[String(S.tableNo)] || { name: S.tableName || (S.tableNo + " 号桌") };
+      for (var k in patch) { if (patch.hasOwnProperty(k)) t[k] = patch[k]; }
+      if (!t.name) t.name = S.tableName || (S.tableNo + " 号桌");
+      st.tables[String(S.tableNo)] = t;
+      localStorage.setItem("mahjong_timer_v4", JSON.stringify(st));
+    } catch (e) {}
+  }
+  function tableFromLocal(lt) {
+    if (!lt) return null;
+    var started = Number(lt.sessionStart) || 0;
+    var ended = Number(lt.endedAt) || 0;
+    if (!started && !ended) return null;
+    return {
+      no: S.tableNo, name: lt.name || (S.tableNo + " 号桌"),
+      status: lt.status || (ended ? "ended" : "running"),
+      sessionStart: started, endedAt: ended,
+      extras: Array.isArray(lt.extras) ? lt.extras : [],
+      fine: Number(lt.fine) || 0, carry: Number(lt.carry) || 0,
+      mahjongType: lt.mahjongType || "108", note: lt.note || ""
+    };
+  }
+
+  // 客人走到哪一步要记住（刷新 / 切出去再回来，回到同一步）
+  var STEP_OK = ["bill", "goods", "stopConfirm", "mode", "memberPick", "memberConfirm", "memberSnack", "pay", "wait"];
+  function saveStep() {
+    try {
+      if (STEP_OK.indexOf(S.step) < 0) return;   // load / error / open 这些不覆盖已记住的步骤
+      sessionStorage.setItem("mj_guest_step", JSON.stringify({
+        tableNo: S.tableNo, step: S.step, cart: S.cart || {}, mode: S.mode || "",
+        memberId: S.member ? S.member.id : "", snackMode: S.snackMode || "",
+        payCh: S.payCh || "", payAud: S.payAud || 0, receipt: S.receipt || "",
+        syncedExtras: S.syncedExtras || [],
+        stopTs: S.stopTs || 0, result: S.result || null
+      }));
+    } catch (e) {}
+  }
+  function restoreStep() {
+    var raw = "";
+    try { raw = sessionStorage.getItem("mj_guest_step") || ""; } catch (e) {}
+    if (!raw) return false;
+    var s0 = null;
+    try { s0 = JSON.parse(raw); } catch (e) { return false; }
+    if (!s0 || Number(s0.tableNo) !== S.tableNo || STEP_OK.indexOf(s0.step) < 0) return false;
+    S.cart = s0.cart || {};
+    S.mode = s0.mode || "";
+    S.snackMode = s0.snackMode || "";
+    S.payCh = s0.payCh || "";
+    S.payAud = Number(s0.payAud) || 0;
+    S.receipt = s0.receipt || "";
+    S.stopTs = Number(s0.stopTs) || 0;
+    S.result = s0.result || null;
+    if (s0.memberId) {
+      S.member = S.members.filter(function (m) { return m.id === s0.memberId; })[0] || null;
+    }
+    var st = s0.step;
+    if ((st === "memberConfirm" || st === "memberSnack") && !S.member) st = "memberPick";
+    if (st === "pay" && !S.mode) st = "bill";
+    S.step = st;
+    return true;
+  }
+  // 每一步的上一步（undefined = 不能退回，比如已经提交了）
+  function prevStep() {
+    if (S.step === "goods" || S.step === "stopConfirm" || S.step === "mode") return "bill";
+    if (S.step === "memberPick") return "mode";
+    if (S.step === "memberConfirm") return "memberPick";
+    if (S.step === "pay") return S.mode === "member" ? "memberSnack" : "mode";
+    return "";
+  }
+
+  function loadData() {
+    if (DEMO) {
+      S.rate = 16; S.fx = 4.72; S.feeRate = 1.2;
+      S.table = { no: 3, name: "3 号桌", status: "idle", sessionStart: 0, endedAt: 0, extras: [], fine: 0, carry: 0, mahjongType: "108", note: "" };
+      S.baseExtras = [];
+      S.tableName = "3 号桌";
+      var mg0 = localGoods(), mm0 = localMembers();
+      S.goods = mg0.length ? mg0 : DEFAULT_GOODS.slice();
+      S.members = mm0.length ? mm0 : DEFAULT_MEMBERS.slice();
+      var lt = tableFromLocal(localTable());
+      if (lt) {
+        S.table = lt;
+        S.baseExtras = subtractExtras(lt.extras || [], readSyncedExtras());
+        S.step = "bill";                 // 系统那边已经在打 / 已停表 → 直接看账单
+      } else {
+        S.step = "open";                 // 系统那边也是空闲 → 让客人开台
+      }
+      restoreStep();
+      render();
+      return Promise.resolve();
+    }
+    if (!S.tableNo) {
+      S.err = "没有桌号：请扫桌上贴的二维码（地址后面要带 ?t=桌号）";
+      S.step = "error"; render(); return Promise.resolve();
+    }
+    return Promise.all([fbGet("settings"), fbGet("tableStates"), fbGet("inventory"), fbGet("memberRows")])
+      .then(function (res) {
+        parseSettings(res[0]);
+        var t = parseTable(res[1]);
+        if (!t) throw new Error("找不到 " + S.tableNo + " 号桌");
+        S.table = t;
+        S.baseExtras = subtractExtras(Array.isArray(t.extras) ? t.extras : [], readSyncedExtras());
+        S.tableName = t.name || (S.tableNo + " 号桌");
+        S.goods = parseGoods(res[2]);
+        S.members = parseMembers(res[3]);
+        S.step = needOpen() ? "open" : "bill";
+        restoreStep();
+        render();
+      }).catch(function (e) {
+        S.err = "加载失败：" + (e && e.message ? e.message : e) + "（检查网络后重试）";
+        S.step = "error"; render();
+      });
+  }
+
+  function needOpen() {
+    var t = S.table;
+    return !t || !Number(t.sessionStart) || t.status === "idle";
+  }
+  // 客人已经点了「确认结束」（停表）又后悔 → 继续计时（和主系统「撤销结束」一样）
+  function doResume() {
+    if (!S.table) return;
+    S.table = Object.assign({}, S.table, { status: "running", endedAt: 0 });
+    S.stopTs = 0;
+    if (DEMO) {
+      try {
+        localStorage.setItem("mj_demo_table", JSON.stringify({
+          tableNo: S.tableNo, tableName: S.tableName,
+          status: "running", sessionStart: Number(S.table.sessionStart) || 0,
+          endedAt: 0, extras: S.table.extras || [],
+          mahjongType: S.table.mahjongType || "108"
+        }));
+      } catch (e) {}
+      patchLocalTable({ status: "running", endedAt: 0, elapsedAtPause: 0 });
+      S.step = "bill"; render();
+      return Promise.resolve();
+    }
+    return fbWrite("tableStates/table_" + S.tableNo, {
+      id: "table_" + S.tableNo, no: S.tableNo, name: S.tableName,
+      status: "running", sessionStart: Number(S.table.sessionStart) || 0,
+      elapsedAtPause: 0, endedAt: 0
+    }, "PATCH").then(function () {
+      S.step = "bill"; render();
+    }).catch(function () { toast("继续计时失败，请再点一次"); });
+  }
+
+  function doOpen(min) {
+    var now = Date.now();
+    var start = now - Math.max(0, Number(min) || 0) * 60000;
+    var t = S.table || {};
+    var extras = mergedExtras();
+    S.table = Object.assign({}, t, { status: "running", sessionStart: start, endedAt: 0 });
+    S.stopTs = 0;
+    if (DEMO) {
+      try {
+        localStorage.setItem("mj_demo_table", JSON.stringify({
+          tableNo: S.tableNo, tableName: S.tableName,
+          status: "running", sessionStart: start, endedAt: 0,
+          extras: extras, mahjongType: t.mahjongType || "108"
+        }));
+      } catch (e) {}
+      patchLocalTable({ status: "running", sessionStart: start, elapsedAtPause: 0, endedAt: 0, extras: extras });
+      S.step = "bill"; render();
+      return Promise.resolve();
+    }
+    var patch = {
+      id: "table_" + S.tableNo, no: S.tableNo, name: S.tableName,
+      status: "running", sessionStart: start, elapsedAtPause: 0, endedAt: 0,
+      extras: extras, fine: num(t.fine, 0), carry: num(t.carry, 0),
+      mahjongType: t.mahjongType || "108", note: t.note || ""
+    };
+    return fbWrite("tableStates/table_" + S.tableNo, patch, "PATCH").then(function () {
+      S.step = "bill"; render();
+    }).catch(function () {
+      toast("开台失败，请再点一次");
+    });
+  }
+
+  /* ---------- 账单 ---------- */
+  function endTs() { return S.stopTs || (S.table && Number(S.table.endedAt)) || Date.now(); }
+  function fareOf() {
+    if (!S.table || !S.table.sessionStart) return 0;
+    var ms = Math.max(0, endTs() - Number(S.table.sessionStart));
+    // ★ 不足 1 分钟按 1 分钟（和主系统 billableMinutes 一致，别按毫秒算差几分）
+    var mins = Math.max(1, Math.ceil(ms / 60000));
+    return ceil2(S.rate * mins / 60);
+  }
+  function cartTotal() {
+    var sum = 0;
+    S.goods.forEach(function (g) {
+      var q = S.cart[g.id] || 0;
+      if (q > 0) sum += q * g.price;
+    });
+    return round2(sum);
+  }
+  function billTotal() { return round2(fareOf() + cartTotal()); }
+  function cntItems() {
+    var n = 0;
+    S.goods.forEach(function (g) { n += (S.cart[g.id] || 0); });
+    return n;
+  }
+  function itemsList() {
+    return S.goods.filter(function (g) { return (S.cart[g.id] || 0) > 0; })
+      .map(function (g) { return { id: g.id, name: g.name, price: g.price, qty: S.cart[g.id] }; });
+  }
+  function cartRows() {
+    var rows = "";
+    S.goods.forEach(function (g) {
+      var q = S.cart[g.id] || 0;
+      if (q > 0) rows += '<div class="row"><span>' + esc(g.name) + " × " + q + '</span><b>' + money(q * g.price) + '</b></div>';
+    });
+    return rows || '<div class="row muted"><span>零食饮料</span><span>还没加</span></div>';
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render() {
+    $("#shopName").textContent = "天胡麻将馆";
+    var title = S.tableName ? (S.tableName + " · 自助结账") : "自助结账";
+    $("#headTitle").textContent = title;
+    $("#headSub").textContent = DEMO ? "演示模式（不联网）" : "付款后直接走，明早对账";
+
+    var scr = $("#screen");
+    var html = "";
+    var step = S.step;
+
+    if (step === "load") {
+      html = '<div class="center"><div class="spinner"></div><b>加载中…</b><p>正在读取本桌账单</p></div>';
+    } else if (step === "error") {
+      html = '<div class="center"><div class="check warn-check">!</div><b>打不开</b><p>' + esc(S.err) + '</p>' +
+        '<button class="btn" data-act="reload">重试</button></div>';
+    } else if (step === "open") {
+      html = '<div class="live">🀄 这张桌还没开台</div>' +
+        '<div class="hint" style="margin:0 0 12px;">点一下开始计时；开台后系统那边会显示开始时间。</div>' +
+        '<button class="btn" data-act="openStart">▶ 现在开始计时</button>' +
+        '<div class="hint" style="text-align:center;margin-top:10px;">开台是这一场的事，结账前都可以找店里改时间。</div>';
+    } else if (step === "bill") {
+      var ended = S.table && Number(S.table.endedAt) > 0;
+      html =
+        '<div class="live">⏱ 开始 <b>' + fmtHM(Number(S.table.sessionStart) || endTs()) + '</b> · ' +
+        (ended ? "已停表 " + fmtHM(endTs()) : "已打 " + durText(endTs() - (Number(S.table.sessionStart) || endTs()))) +
+        ' ｜ 台费按分钟计' + (ended ? " · 金额已冻结" : "") + '</div>' +
+        '<div class="card">' +
+        '<div class="row"><span>台费（' + S.rate + '/小时）</span><b>' + money(fareOf()) + '</b></div>' +
+        cartRows() +
+        '<div class="div"></div>' +
+        '<div class="row"><span>合计</span><span class="total">' + money(billTotal()) + '</span></div>' +
+        '<div class="row cny"><span>人民币参考（汇率 ' + S.fx + '）</span><b>' + cny(round2(billTotal() * S.fx)) + '</b></div>' +
+        '</div>' +
+        '<div class="hint" style="margin:0 4px 4px;">拿了饮料零食，点下面自己加上；没拿就不用管。</div>' +
+        '<button class="btn ghost" data-act="goods">＋ 加零食饮料' + (cntItems() ? "（已选 " + cntItems() + " 件）" : "") + '</button>' +
+        (ended ? '<button class="btn ghost" data-act="resume">▶ 继续计时（刚才还没打完）</button>' : "") +
+        '<button class="btn" data-act="stop">' + (ended ? "去付款" : "我打完了，结账") + '</button>';
+    } else if (step === "goods") {
+      html = '<div class="hint" style="margin:0 0 10px;">拿了什么勾什么，勾上的会加进账单。</div>' +
+        '<div class="goods">' + S.goods.map(function (g) {
+          var q = S.cart[g.id] || 0;
+          var out = g.stock <= 0;
+          return '<div class="good' + (out ? " out" : "") + '">' +
+            '<div class="ic">' + (g.photo ? '<img src="' + g.photo + '" alt="">' : (out ? "🚫" : "🍜")) + '</div>' +
+            '<div class="info"><b>' + esc(g.name) + '</b><small>' + money(g.price) + (out ? " · 售罄" : " · 库存 " + g.stock) + '</small></div>' +
+            '<div class="act">' +
+            (q > 0 ? '<button data-act="sub" data-id="' + esc(g.id) + '">−</button><b>' + q + '</b>' : "") +
+            (out ? "" : '<button data-act="add" data-id="' + esc(g.id) + '">＋</button>') +
+            '</div></div>';
+        }).join("") + '</div>' +
+        '<button class="btn" data-act="back">加入账单' + (cartTotal() ? "（" + money(cartTotal()) + "）" : "") + '</button>';
+    } else if (step === "stopConfirm") {
+      var st0 = Number(S.table && S.table.sessionStart) || Date.now();
+      var now0 = Date.now();
+      var items0 = itemsList();
+      html =
+        '<div class="card">' +
+        '<div class="row"><span>现在时间</span><b>' + fmtHM(now0) + '</b></div>' +
+        '<div class="row"><span>一共打了</span><b>' + fmtHM(st0) + " – " + fmtHM(now0) + '</b></div>' +
+        '<div class="row"><span>台费</span><b>' + money(fareOf()) + '</b></div>' +
+        '<div class="row"><span>零食饮料</span><b>' + money(cartTotal()) + '</b></div>' +
+        (items0.length ? '<div class="stop-items">' + items0.map(function (it) {
+          return '<div class="row stop-item"><span>' + esc(it.name) + ' × ' + it.qty + '</span><b>' + money(it.price * it.qty) + '</b></div>';
+        }).join("") + '</div>' : "") +
+        '<div class="div"></div>' +
+        '<div class="row"><span>合计</span><span class="total">' + money(billTotal()) + '</span></div>' +
+        '<div class="row cny"><span>人民币参考（汇率 ' + S.fx + '）</span><b>' + cny(round2(billTotal() * S.fx)) + '</b></div>' +
+        '</div>' +
+        '<div class="hint" style="margin:0 4px 10px;">结束后金额就定了。后面有漏点的东西，明早店里核对时会补。</div>' +
+        '<div class="btn-row"><button class="btn ghost" data-act="back">再打一会</button><button class="btn" data-act="confirmStop">确认结束</button></div>';
+    } else if (step === "mode") {
+      html = '<div class="hint" style="margin:0 0 10px;">选一种付完就能走；会员卡只扣台费，零食单独付。</div>' +
+        '<div class="choices">' +
+        '<button class="choice" data-act="mode" data-ch="aud"><span class="ic">🇦🇺</span><span>澳币转账<small>' + money(billTotal()) + ' · 银行转账</small></span></button>' +
+        '<button class="choice" data-act="mode" data-ch="wx"><span class="ic">💬</span><span>微信<small>' + cny(round2(billTotal() * S.fx)) + '</small></span></button>' +
+        '<button class="choice" data-act="mode" data-ch="ali"><span class="ic">💙</span><span>支付宝<small>' + cny(round2(billTotal() * S.fx)) + '</small></span></button>' +
+        '<button class="choice" data-act="mode" data-ch="member"><span class="ic">🎫</span><span>会员扣卡<small>只扣台费 ' + money(fareOf()) + '，零食另付</small></span></button>' +
+        '</div>' +
+        '<button class="btn ghost" data-act="resume" style="margin-top:10px;">← 继续打一会（还没打完）</button>';
+    } else if (step === "memberPick") {
+      html = '<div class="hint" style="margin:0 0 10px;">搜名字，或者输 4 位会员 ID。</div>' +
+        '<div class="search"><span>🔍</span><input id="memSearch" autocomplete="off" placeholder="输入名字 / 会员 ID" value=""></div>' +
+        '<div class="cands" id="memCands"></div>' +
+        '<button class="btn ghost" data-act="back">返回</button>';
+    } else if (step === "memberConfirm") {
+      var m = S.member;
+      html =
+        '<div class="member"><div class="name">' + esc(m.name) + ' <span class="vip">会员</span></div>' +
+        '<div class="sub">会员 ID ' + esc(m.sid || "未设") + ' · 余额 ' + money(m.bal) + '</div>' +
+        '<div class="bal"><b>' + money(m.bal) + '</b><span>当前余额</span></div>' +
+        '<div class="after">扣台费 ' + money(fareOf()) + ' 后余额 ' + money(round2(m.bal - fareOf())) + '</div></div>' +
+        '<div class="card">' +
+        '<div class="row"><span>台费</span><b>' + money(fareOf()) + '</b></div>' +
+        (cartTotal() > 0 ? '<div class="row"><span>零食（另付）</span><b>' + money(cartTotal()) + '</b></div>' : "") +
+        '<div class="div"></div>' +
+        '<div class="row"><span>合计</span><span class="total">' + money(billTotal()) + '</span></div>' +
+        '</div>' +
+        '<div class="hint" style="margin:0 4px 10px;">会员卡里的钱只能扣台费；零食 ' + money(cartTotal()) + ' 单独付。</div>' +
+        '<button class="btn" data-act="deduct">扣台费 ' + money(fareOf()) + '</button>' +
+        '<button class="btn ghost" data-act="reselect">不是我，重新搜</button>';
+    } else if (step === "memberSnack") {
+      html = '<div class="center" style="padding:20px 16px 6px;"><div class="check">✓</div><b>台费已扣</b>' +
+        '<p>' + money(fareOf()) + ' 已从会员余额扣掉</p></div>' +
+        '<div class="card" style="text-align:center;">' +
+        '<div class="hint">还剩零食饮料</div>' +
+        '<div style="font-size:30px;font-weight:800;margin:2px 0;">' + money(cartTotal()) + '</div>' +
+        '<div class="hint">会员卡只能扣台费，这笔要单独付</div></div>' +
+        '<div class="choices">' +
+        '<button class="choice" data-act="snackMode" data-ch="wx"><span class="ic">💬</span><span>微信<small>' + cny(round2(cartTotal() * S.fx)) + '</small></span></button>' +
+        '<button class="choice" data-act="snackMode" data-ch="ali"><span class="ic">💙</span><span>支付宝<small>' + cny(round2(cartTotal() * S.fx)) + '</small></span></button>' +
+        '<button class="choice" data-act="snackMode" data-ch="aud"><span class="ic">🇦🇺</span><span>澳币转账<small>' + money(cartTotal()) + ' · 银行转账</small></span></button>' +
+        '</div>';
+    } else if (step === "pay") {
+      html = payView();
+    } else if (step === "wait") {
+      html = '<div class="center"><div class="check">✓</div><b>可以走了</b>' +
+        '<p>' + (S.mode === "member" ? "台费已从会员余额扣掉，零食已报付" : "已经告诉店长收到付款") + '<br>明早对账，对不上店里会联系你。</p>' +
+        '<div class="box">' + paySummary() + '</div>' +
+        '<button class="btn ghost" data-act="viewBill" style="margin-top:12px;">📄 看账单</button>' +
+        (DEMO ? '<div class="hint" style="margin-top:12px;">（演示模式）这条报付已经写进本机：回到 <b>mahjong-timer.html</b> 按一下刷新，' +
+          '就能在「🌙 隔夜自助结账」里看到它，桌台也会显示开始 / 结束时间和零食。</div>' : "") +
+        '<button class="btn ghost" data-act="reload" style="margin-top:16px;">返回开头</button></div>';
+    }
+    if (prevStep()) {
+      html = '<button class="back-link" data-act="backStep">← 上一步</button>' + html;
+    }
+    scr.innerHTML = html;
+    if (step === "memberPick") bindMemberSearch();
+    if (step === "pay") bindReceiptInput();
+    saveStep();
+  }
+
+  function payView() {
+    var aud = S.payAud, ch = S.payCh;
+    var chName = ch === "wx" ? "微信" : (ch === "ali" ? "支付宝" : "澳币转账");
+    var head = '<div class="hint" style="margin:0 0 10px;">' + (S.mode === "member" ? "付零食" : "整单付款") + ' · ' + chName + '</div>';
+    var body;
+    if (ch === "aud") {
+      body = '<div class="bank">' +
+        '<div class="t">银行转账（澳币）</div>' +
+        '<div class="r"><span>Account name</span><b>TianHu</b></div>' +
+        '<div class="r"><span>BSB</span><b>032 080</b></div>' +
+        '<div class="r"><span>Account</span><b>826 983</b></div>' +
+        '<div class="r"><span>Reference</span><b>' + S.tableNo + ' 号桌</b></div>' +
+        '<div class="r"><span>金额</span><b>' + money(aud) + '</b></div>' +
+        '</div>' +
+        '<div class="hint" style="margin:6px 4px 10px;">用银行 App 转，Reference 写「' + S.tableNo + ' 号桌」，转完点下面按钮。</div>';
+    } else {
+      var img = ch === "wx" ? "二维码/收款码/微信收款码.jpg" : "二维码/收款码/支付宝收款码.jpg";
+      body = '<div class="card qr"><div class="hint">' + (ch === "wx" ? "微信" : "支付宝") + '扫这个码转账</div>' +
+        '<div class="amt">' + cny(round2(aud * S.fx)) + '<small>' + money(aud) + ' · 汇率 ' + S.fx + '</small></div>' +
+        '<img class="payqr" src="' + img + '" alt="收款码" ' +
+        'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\';">' +
+        '<div class="hint" style="display:none;">收款码图片没找到（部署时要把「二维码/收款码」一起上传）</div>' +
+        '<div class="hint" style="margin-top:8px;">转账备注「' + S.tableNo + ' 号桌」· 金额精确到分，方便店长对账</div></div>';
+    }
+    var sw = '<div class="ch">付款方式：' +
+      '<button class="' + (S.payCh === "wx" ? "on" : "") + '" data-act="ch" data-ch="wx">微信</button>' +
+      '<button class="' + (S.payCh === "ali" ? "on" : "") + '" data-act="ch" data-ch="ali">支付宝</button>' +
+      '<button class="' + (S.payCh === "aud" ? "on" : "") + '" data-act="ch" data-ch="aud">澳币转账</button>' +
+      '</div>';
+    var receiptHtml = S.receipt
+      ? '<div class="upload-thumb" data-act="viewReceipt"><div class="mini">凭证</div>' +
+        '<div class="txt"><b>✅ 已上传转账截图</b>点一下看大图</div></div>' +
+        '<button class="btn ghost" data-act="reupload">重新上传</button>'
+      : '<button class="btn ghost" data-act="uploadReceipt">📷 上传转账截图（必须）</button>' +
+        '<input type="file" id="receiptFile" accept="image/*" style="display:none">';
+    return head + body + sw + receiptHtml +
+      '<button class="btn" data-act="paid"' + (S.busy || !S.receipt ? " disabled" : "") + '>' +
+      (S.busy ? "提交中…" : (S.receipt ? "我付好了" : "先上传转账截图")) + '</button>';
+  }
+
+  function paySummary() {
+    if (S.mode === "member") {
+      return '<div class="row"><span>台费（会员扣卡）</span><b>' + money(fareOf()) + '</b></div>' +
+        (cartTotal() > 0 ? '<div class="row"><span>零食（' + (S.snackMode === "aud" ? "澳币转账" : (S.snackMode === "ali" ? "支付宝" : "微信")) + '）</span><b>' + (S.snackMode === "aud" ? money(cartTotal()) : cny(round2(cartTotal() * S.fx))) + '</b></div>' : "");
+    }
+    var m = S.mode === "aud" ? "澳币转账" : (S.mode === "ali" ? "支付宝" : "微信");
+    return '<div class="row"><span>收款（' + m + '）</span><b>' + (S.mode === "aud" ? money(billTotal()) : cny(round2(billTotal() * S.fx))) + '</b></div>';
+  }
+
+  /* ---------- 假二维码（示意，真实付款看桌上的收款码） ---------- */
+  function drawQr() {
+    var c = $("#payQr");
+    if (!c) return;
+    var n = 25, cell = 8, pad = 12, size = n * cell + pad * 2;
+    var dpr = window.devicePixelRatio || 1;
+    c.width = size * dpr; c.height = size * dpr;
+    c.style.width = size + "px"; c.style.height = size + "px";
+    var ctx = c.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
+    var s = 7;
+    var rnd = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    ctx.fillStyle = "#1f2933";
+    for (var y = 0; y < n; y++) {
+      for (var x = 0; x < n; x++) {
+        var inF = (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
+        if (inF) continue;
+        if (rnd() < 0.46) ctx.fillRect(pad + x * cell, pad + y * cell, cell, cell);
+      }
+    }
+    function finder(fx, fy) {
+      ctx.fillStyle = "#1f2933"; ctx.fillRect(pad + fx * cell, pad + fy * cell, 7 * cell, 7 * cell);
+      ctx.fillStyle = "#fff"; ctx.fillRect(pad + (fx + 1) * cell, pad + (fy + 1) * cell, 5 * cell, 5 * cell);
+      ctx.fillStyle = "#1f2933"; ctx.fillRect(pad + (fx + 2) * cell, pad + (fy + 2) * cell, 3 * cell, 3 * cell);
+    }
+    finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+    var mid = size / 2;
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(mid, mid, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1d7a4f"; ctx.beginPath(); ctx.arc(mid, mid, 21, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 19px -apple-system, 'PingFang SC', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("胡", mid, mid + 1);
+  }
+
+  /* ---------- 会员搜索 ---------- */
+  // 截图压缩：最长边 900px、JPEG 0.72（大约 120~200KB，手机流量和存储都扛得住）
+  function compressImage(file, cb) {
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function () {
+      var max = 900;
+      var w = img.width, h = img.height;
+      var scale = Math.min(1, max / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+      var c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      var data = c.toDataURL("image/jpeg", 0.72);
+      URL.revokeObjectURL(url);
+      cb(data);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); cb(null); };
+    img.src = url;
+  }
+  function bindReceiptInput() {
+    var inp = $("#receiptFile");
+    if (!inp) return;
+    inp.addEventListener("change", function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      toast("正在压缩截图…");
+      compressImage(f, function (data) {
+        if (!data) { toast("图片读不出来，换一张试试"); return; }
+        S.receipt = data;
+        render();
+        toast("截图已上传");
+      });
+    });
+  }
+  function billData() {
+    var g = S.result || {};
+    var start = Number(S.table && S.table.sessionStart) || 0;
+    var end = S.stopTs || Number(S.table && S.table.endedAt) || Date.now();
+    var items = (g.items && g.items.length) ? g.items : itemsList();
+    var total = g.total != null ? g.total : billTotal();
+    return {
+      tableName: S.tableName || (S.tableNo + " 号桌"),
+      start: start || end,
+      end: end,
+      fare: g.fare != null ? g.fare : fareOf(),
+      snack: g.snack != null ? g.snack : cartTotal(),
+      total: total,
+      cny: g.amountCny != null ? g.amountCny : round2(total * S.fx),
+      items: items,
+      mode: g.mode != null ? g.mode : S.mode,
+      member: S.member,
+      channel: g.mode === "member" ? g.snackMode : (g.mode || S.mode)
+    };
+  }
+  function openBillView() {
+    var d = billData();
+    if (!d.start) return;
+    var chName = d.mode === "member" ? ("会员扣卡" + (d.member ? " · " + d.member.name : "") + (d.channel && d.channel !== "aud" ? " + 零食" + (d.channel === "ali" ? "支付宝" : "微信") : "")) :
+      (d.mode === "aud" ? "澳币转账" : (d.mode === "ali" ? "支付宝" : "微信"));
+    var ov = document.createElement("div");
+    ov.className = "bill-veil";
+    ov.innerHTML = '<div class="bill-card">' +
+      '<div class="bill-title">' + esc(d.tableName) + ' · 账单</div>' +
+      '<div class="bill-sub">' + esc(fmtDate(d.start)) + '</div>' +
+      '<div class="b-row"><span>时间</span><b>' + fmtHM(d.start) + ' – ' + fmtHM(d.end) + '（' + durText(d.end - d.start) + '）</b></div>' +
+      '<div class="b-row"><span>台费</span><b>' + money(d.fare) + (d.mode === "member" ? "（会员卡已扣）" : "") + '</b></div>' +
+      '<div class="b-row"><span>零食饮料</span><b>' + money(d.snack) + '</b></div>' +
+      (d.items.length ? '<div class="b-items">' + d.items.map(function (it) {
+        return '<div class="b-item"><span>' + esc(it.name) + ' × ' + it.qty + '</span><span>' + money(it.price * it.qty) + '</span></div>';
+      }).join("") + '</div>' : "") +
+      '<div class="b-div"></div>' +
+      '<div class="b-row b-total"><span>合计</span><b>' + money(d.total) + '</b></div>' +
+      '<div class="b-row b-cny"><span>人民币参考（汇率 ' + S.fx + '）</span><b>' + cny(d.cny) + '</b></div>' +
+      '<div class="b-row b-cny"><span>付款方式</span><b>' + esc(chName) + '</b></div>' +
+      '<button class="btn" data-act="closeBill" style="margin-top:14px;">关闭</button>' +
+      '</div>';
+    ov.addEventListener("click", function (e) { if (e.target === ov) closeBillView(); });
+    document.body.appendChild(ov);
+  }
+  function closeBillView() {
+    var ov = document.querySelector(".bill-veil");
+    if (ov) ov.remove();
+  }
+  function openReceiptView(src) {
+    if (!src) return;
+    var ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px;";
+    var img = document.createElement("img");
+    img.src = src;
+    img.style.cssText = "max-width:92vw;max-height:90vh;border-radius:12px;background:#fff;";
+    ov.appendChild(img);
+    ov.addEventListener("click", function () { ov.remove(); });
+    document.body.appendChild(ov);
+  }
+
+  function bindMemberSearch() {
+    var input = $("#memSearch");
+    var box = $("#memCands");
+    if (!input || !box) return;
+    var draw = function () {
+      var q = String(input.value || "").trim().toLowerCase();
+      var list = S.members.filter(function (m) {
+        if (!q) return true;
+        return (m.name || "").toLowerCase().indexOf(q) >= 0 ||
+          (m.sid || "").indexOf(q) >= 0 ||
+          (m.phone || "").indexOf(q) >= 0;
+      }).slice(0, 12);
+      if (!list.length) { box.innerHTML = '<div class="hint" style="text-align:center;padding:16px 0;">没找到，换个写法试试</div>'; return; }
+      box.innerHTML = list.map(function (m) {
+        return '<button class="cand" data-act="pick" data-id="' + esc(m.id) + '">' +
+          '<span class="ava">' + esc((m.name || "?").charAt(0)) + '</span>' +
+          '<span class="info"><b>' + esc(m.name) + '</b><small>会员 ID ' + esc(m.sid || "未设") + ' · 余额 ' + money(m.bal) + '</small></span>' +
+          '<span class="ok">›</span></button>';
+      }).join("");
+    };
+    input.addEventListener("input", draw);
+    draw();
+  }
+
+  /* ---------- 交互 ---------- */
+  var ACT = {
+    reload: function () { try { sessionStorage.removeItem("mj_guest_step"); } catch (e) {} location.reload(); },
+    goods: function () { S.step = "goods"; render(); },
+    back: function () {
+      if (S.step === "goods") syncTableExtras();      // 勾完零食 → 立刻同步到桌台
+      S.step = "bill"; render();
+    },
+    add: function (ds) {
+      var g = S.goods.filter(function (x) { return x.id === ds.id; })[0];
+      if (!g) return;
+      if ((S.cart[g.id] || 0) >= g.stock) { toast("库存不够了"); return; }
+      S.cart[g.id] = (S.cart[g.id] || 0) + 1;
+      render();
+      scheduleExtrasSync();
+    },
+    sub: function (ds) {
+      S.cart[ds.id] = Math.max(0, (S.cart[ds.id] || 0) - 1);
+      render();
+      scheduleExtrasSync();
+    },
+    openStart: function (ds) { doOpen(ds.min); },
+    stop: function () {
+      if (S.table && Number(S.table.endedAt) > 0) {
+        S.stopTs = Number(S.table.endedAt);
+        S.step = "mode"; render(); return;
+      }
+      S.step = "stopConfirm"; render();
+    },
+    confirmStop: function () { doStop().then(function () { S.step = "mode"; render(); }); },
+    resume: function () { doResume(); },
+    mode: function (ds) {
+      S.mode = ds.ch;
+      if (ds.ch === "member") { S.step = "memberPick"; render(); return; }
+      S.snackMode = "";
+      S.payAud = billTotal();
+      S.payCh = ds.ch;
+      S.step = "pay"; render();
+    },
+    pick: function (ds) {
+      S.member = S.members.filter(function (m) { return m.id === ds.id; })[0] || null;
+      if (S.member) { S.step = "memberConfirm"; render(); }
+    },
+    reselect: function () { S.step = "memberPick"; render(); },
+    deduct: function () { doDeduct().then(function () { doAfterMember(); }); },
+    snackMode: function (ds) { S.snackMode = ds.ch; S.payAud = cartTotal(); S.payCh = ds.ch; S.step = "pay"; render(); },
+    ch: function (ds) { S.payCh = ds.ch; S.receipt = ""; render(); },
+    uploadReceipt: function () { var inp = $("#receiptFile"); if (inp) inp.click(); },
+    reupload: function () { S.receipt = ""; render(); },
+    viewReceipt: function () { openReceiptView(S.receipt); },
+    viewBill: function () { openBillView(); },
+    closeBill: function () { closeBillView(); },
+    backStep: function () { var p = prevStep(); if (p) { S.step = p; render(); } },
+    paid: function () { doSubmit(); }
+  };
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!el) return;
+    var act = el.getAttribute("data-act");
+    if (!ACT[act]) return;
+    ACT[act](el.dataset || {});
+  });
+
+  /* ---------- 写操作 ---------- */
+  // 桌台 extras = 员工挂的（base）+ 客人勾的（cart）。
+  // 客人页自己写进桌台后，刷新/别的标签页同步回来会读到「base+cart」，直接当 base 用会翻倍 →
+  // 先减掉「自己上次写进去的那份」再当 base。
+  function subtractExtras(all, minus) {
+    var map = {};
+    (all || []).forEach(function (x) {
+      if (x && x.name) map[x.name] = { name: x.name, price: num(x.price, 0), qty: num(x.qty, 0) };
+    });
+    (minus || []).forEach(function (x) {
+      if (!x || !x.name || !map[x.name]) return;
+      map[x.name].qty = Math.max(0, map[x.name].qty - num(x.qty, 0));
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).filter(function (x) { return x.qty > 0; });
+  }
+  function readSyncedExtras() {
+    try {
+      var s0 = JSON.parse(sessionStorage.getItem("mj_guest_step") || "null");
+      return (s0 && s0.syncedExtras) || [];
+    } catch (e) { return []; }
+  }
+  function mergedExtras() {
+    var merge = {};
+    (S.baseExtras || []).forEach(function (x) {
+      if (!x || !x.name) return;
+      merge[x.name] = { name: x.name, price: num(x.price, 0), qty: num(x.qty, 0) };
+    });
+    itemsList().forEach(function (it) {
+      merge[it.name] = merge[it.name] || { name: it.name, price: it.price, qty: 0 };
+      merge[it.name].qty += it.qty;
+    });
+    return Object.keys(merge).map(function (k) { return merge[k]; }).filter(function (x) { return x.qty > 0; });
+  }
+  function scheduleExtrasSync() {
+    clearTimeout(scheduleExtrasSync._t);
+    scheduleExtrasSync._t = setTimeout(syncTableExtras, 250);
+  }
+  // 客人勾了零食 → 立刻让系统那边桌卡也显示（不用等停表）
+  function syncTableExtras() {
+    if (!S.table) return;
+    var extras = mergedExtras();
+    S.table.extras = extras;
+    if (DEMO) {
+      var cur = {};
+      try { cur = JSON.parse(localStorage.getItem("mj_demo_table") || "{}") || {}; } catch (e) {}
+      cur.tableNo = S.tableNo;
+      cur.tableName = S.tableName;
+      cur.status = S.table.status || "idle";
+      cur.sessionStart = Number(S.table.sessionStart) || 0;
+      cur.endedAt = Number(S.table.endedAt) || 0;
+      cur.extras = extras;
+      cur.mahjongType = S.table.mahjongType || "108";
+      try { localStorage.setItem("mj_demo_table", JSON.stringify(cur)); } catch (e) {}
+      patchLocalTable({ extras: extras });
+      S.syncedExtras = extras;
+    } else {
+      fbWrite("tableStates/table_" + S.tableNo, { extras: extras }, "PATCH").catch(function () {});
+      S.syncedExtras = extras;
+    }
+  }
+
+  function doStop() {
+    var now = Date.now();
+    var t = S.table || {};
+    var extras = mergedExtras();
+    var patch = {
+      id: "table_" + S.tableNo, no: S.tableNo, name: S.tableName,
+      status: "ended", endedAt: now,
+      sessionStart: Number(t.sessionStart) || 0,
+      elapsedAtPause: Number(t.elapsedAtPause) || 0,
+      extras: extras,
+      fine: num(t.fine, 0), carry: num(t.carry, 0),
+      mahjongType: t.mahjongType || "108", note: t.note || ""
+    };
+    S.stopTs = now;
+    S.table = Object.assign({}, t, { status: "ended", endedAt: now, extras: extras });
+    if (DEMO) {
+      // 本地联动演示：把「这一场」的桌台状态（开始时间 / 结束时间 / 勾的零食）写进本机
+      try {
+        localStorage.setItem("mj_demo_table", JSON.stringify({
+          tableNo: S.tableNo, tableName: S.tableName,
+          sessionStart: Number(t.sessionStart) || 0,
+          endedAt: now,
+          extras: extras,
+          mahjongType: t.mahjongType || "108"
+        }));
+      } catch (e) {}
+      patchLocalTable({ status: "ended", sessionStart: Number(t.sessionStart) || 0, endedAt: now, elapsedAtPause: 0, extras: extras });
+      S.syncedExtras = extras;
+      return Promise.resolve();
+    }
+    return fbWrite("tableStates/table_" + S.tableNo, patch, "PATCH").catch(function () {});
+  }
+
+  function memberRowId() { return "g_" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
+
+  function doDeduct() {
+    if (!S.member) return Promise.resolve();
+    var fare = fareOf();
+    if (fare <= 0) return Promise.resolve();
+    var row = {
+      id: memberRowId(), memberId: S.member.id, name: S.member.name, phone: S.member.phone || "",
+      sid: S.member.sid || "",
+      rechargeDate: "", payAmount: "", creditedAmount: "",
+      deductDate: fmtDate(Date.now()), deductTime: fmtHM(Date.now()),
+      deductAmount: fare, balance: round2(S.member.bal - fare),
+      note: "台费 · " + S.tableName + " · 凌晨自助",
+      deleted: ""
+    };
+    S.member.bal = round2(S.member.bal - fare);
+    if (DEMO) return Promise.resolve();
+    return fbWrite("memberRows/" + row.id, row).catch(function () {});
+  }
+
+  function doAfterMember() {
+    if (cartTotal() <= 0) {
+      submitPay("member", fareOf()).then(function () { S.step = "wait"; render(); });
+      return;
+    }
+    S.step = "memberSnack"; render();
+  }
+
+  function guestId() { return "gp_" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
+
+  function submitPay(mode, payAud) {
+    var gp = {
+      id: guestId(), tableNo: S.tableNo, tableName: S.tableName,
+      startedAt: Number(S.table && S.table.sessionStart) || 0,
+      mode: mode,
+      fare: fareOf(), snack: cartTotal(), total: billTotal(),
+      amountCny: round2(payAud * S.fx),
+      payAud: payAud,
+      items: itemsList(),
+      memberId: S.member ? S.member.id : "",
+      memberName: S.member ? S.member.name : "",
+      memberSid: S.member ? (S.member.sid || "") : "",
+      memberFare: mode === "member" ? fareOf() : 0,
+      snackMode: mode === "member" ? S.snackMode : "",
+      status: "wait",
+      createdAt: Date.now(),
+      bizDate: fmtDate(Date.now()),
+      source: "guest",
+      receipt: S.receipt || "",
+      demo: DEMO
+    };
+    S.result = gp;
+    if (DEMO) {
+      // 本地联动演示：把这条报付写进 localStorage，主页面用 mahjong-timer.html?demo=1 打开就能看到
+      try {
+        var arr = JSON.parse(localStorage.getItem("mj_demo_guestpay") || "[]");
+        arr.unshift(gp);
+        if (arr.length > 20) arr.length = 20;
+        localStorage.setItem("mj_demo_guestpay", JSON.stringify(arr));
+        // 客人付完钱 → 桌台空出来（只留待对账），下一桌可以直接用
+        localStorage.setItem("mj_demo_table", JSON.stringify({
+          tableNo: S.tableNo, tableName: S.tableName,
+          status: "idle", sessionStart: 0, endedAt: 0, extras: [],
+          mahjongType: (S.table && S.table.mahjongType) || "108"
+        }));
+        patchLocalTable({ status: "idle", sessionStart: 0, endedAt: 0, elapsedAtPause: 0, extras: [] });
+        S.syncedExtras = [];
+      } catch (e) {}
+      S.step = "wait"; render(); return Promise.resolve();
+    }
+    return Promise.all([
+      fbWrite("guestPay/" + gp.id, gp),
+      deductStock(),
+      // 客人已经付了 → 桌台空出来（只留待对账；确认入账时不再动桌台）
+      fbWrite("tableStates/table_" + S.tableNo, {
+        id: "table_" + S.tableNo, no: S.tableNo, name: S.tableName,
+        status: "idle", sessionStart: 0, endedAt: 0, elapsedAtPause: 0,
+        extras: [], carry: 0, fine: 0, mahjongType: (S.table && S.table.mahjongType) || "108", note: ""
+      }, "PATCH").catch(function () {})
+    ]).catch(function () {});
+  }
+
+  function deductStock() {
+    var jobs = itemsList().map(function (it) {
+      var g = S.goods.filter(function (x) { return x.id === it.id; })[0];
+      if (!g) return Promise.resolve();
+      var left = Math.max(0, g.stock - it.qty);
+      return fbWrite("inventory/" + g.id, { stock: left }, "PATCH").catch(function () {});
+    });
+    return Promise.all(jobs);
+  }
+
+  function doSubmit() {
+    if (S.busy) return;
+    S.busy = true;
+    render();
+    var mode = (S.mode === "member") ? "member" : S.mode;
+    submitPay(mode, S.payAud).then(function () {
+      S.busy = false;
+      if (S.step !== "wait") { S.step = "wait"; render(); }
+    }).catch(function () {
+      S.busy = false;
+      toast("提交失败，请再点一次");
+      render();
+    });
+  }
+
+  /* ---------- 启动 ---------- */
+  // 主系统在另一个标签页改了会员 / 商品 → 客人页的搜索名单和商品跟着更新
+  try {
+    window.addEventListener("storage", function (e) {
+      if (!e || !DEMO) return;
+      if (e.key !== "mahjong_timer_v4" && e.key !== "mj_demo_table") return;
+      var mg2 = localGoods(), mm2 = localMembers();
+      if (mm2.length) S.members = mm2;
+      if (mg2.length) S.goods = mg2;
+      // 主系统开台 / 停表 → 客人页也跟着变（当前还在开台页就切到账单）
+      var lt2 = tableFromLocal(localTable());
+      if (lt2) {
+        S.table = Object.assign({}, S.table, lt2);
+        if (S.step === "open") S.step = "bill";
+      } else if (S.step === "open") {
+        S.table = Object.assign({}, S.table, { status: "idle", sessionStart: 0, endedAt: 0 });
+      }
+      render();
+    });
+  } catch (e) {}
+  // 账单页：台费 / 已打时长实时刷新（系统端改了时间这里也能跟上）
+  setInterval(function () {
+    if (S.step === "bill" && S.table && S.table.status !== "ended") render();
+  }, 5000);
+  // 真实模式：每 10 秒问一次桌台（系统端改了开始时间 / 停表，客人页跟上）
+  setInterval(function () {
+    if (DEMO || !S.tableNo || !S.table) return;
+    if (S.step !== "bill" && S.step !== "open" && S.step !== "goods") return;
+    fbGet("tableStates").then(function (rows) {
+      var t2 = parseTable(rows);
+      if (!t2) return;
+      var same = Number(t2.sessionStart) === Number(S.table.sessionStart) &&
+                 Number(t2.endedAt) === Number(S.table.endedAt) && t2.status === S.table.status;
+      if (!same) {
+        S.table = Object.assign({}, S.table, {
+          status: t2.status || S.table.status,
+          sessionStart: Number(t2.sessionStart) || 0,
+          endedAt: Number(t2.endedAt) || 0,
+          extras: Array.isArray(t2.extras) ? t2.extras : S.table.extras
+        });
+        if (S.step === "open" && (S.table.sessionStart || S.table.endedAt)) S.step = "bill";
+        render();
+      }
+    }).catch(function () {});
+  }, 10000);
+  S.step = "load"; render();
+  loadData();
+})();
+</script>
+</body>
+</html>
+<!-- 客人页补充样式（放文件末尾也能生效） -->
+<style>
+  .back-link {
+    display: inline-flex; align-items: center; gap: 4px; border: none; background: none;
+    color: #6b7280; font-size: 13px; font-family: inherit; padding: 4px 0 8px; cursor: pointer;
+  }
+  .back-link:active { opacity: .6; }
+</style>

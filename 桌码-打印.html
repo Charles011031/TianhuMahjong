@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🀄 桌码打印 · 天胡麻将馆</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f4f6f5; color: #1f2933; padding: 20px 16px 60px;
+  }
+  .toolbar {
+    max-width: 210mm; margin: 0 auto 14px; display: flex; align-items: center; gap: 12px;
+    flex-wrap: wrap; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px 18px;
+  }
+  .toolbar b { font-size: 16px; }
+  .toolbar span { font-size: 12.5px; color: #6b7280; line-height: 1.6; flex: 1; min-width: 220px; }
+  .toolbar button {
+    border: none; border-radius: 10px; padding: 10px 18px; background: #1d7a4f; color: #fff;
+    font-size: 14px; font-weight: 800; font-family: inherit; cursor: pointer;
+  }
+  .toolbar button.ghost { background: #fff; color: #1d7a4f; border: 1.5px solid #cfe3d8; }
+  .sheets {
+    max-width: 210mm; margin: 0 auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8mm;
+  }
+  .card {
+    background: #fff; border: 1px dashed #bbb; border-radius: 4mm; padding: 6mm 4mm;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm;
+    min-height: 100mm;
+  }
+  .brand { font-size: 3.6mm; color: #6b7280; letter-spacing: .18em; font-weight: 700; }
+  .no { font-size: 12mm; font-weight: 900; letter-spacing: -.02em; color: #145a3a; line-height: 1.1; }
+  .card img { width: 62mm; height: 62mm; display: block; }
+  .tip { font-size: 3.6mm; color: #4b5563; text-align: center; line-height: 1.7; }
+  .tip b { color: #1d7a4f; }
+  .page-tip { max-width: 210mm; margin: 16px auto 0; font-size: 12px; color: #6b7280; line-height: 1.8; }
+  @page { size: A4; margin: 8mm; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .toolbar, .page-tip { display: none; }
+    .sheets { max-width: none; gap: 6mm; }
+    .card { border: 1px dashed #ccc; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <b>🀄 桌码打印</b>
+    <span>
+      6 张桌码，A4 打出来沿虚线剪开贴到每张桌上。客人用<b>微信 / 支付宝扫一扫</b>就能打开自助结账页（自动带桌号）。
+    </span>
+    <button onclick="window.print()">🖨 打印</button>
+    <button class="ghost" onclick="location.reload()">↻ 刷新</button>
+  </div>
+
+  <div class="sheets" id="sheets"></div>
+
+  <div class="page-tip">
+    提示：桌码里的网址是线上的客人页（客人自助结账.html?t=桌号）。如果以后网站域名变了，这些码要重新生成。
+  </div>
+
+<script>
+(function () {
+  "use strict";
+  var N = 6;
+  var html = "";
+  for (var i = 1; i <= N; i++) {
+    html += '<div class="card">' +
+      '<div class="brand">天胡麻将馆</div>' +
+      '<div class="no">' + i + ' 号桌</div>' +
+      '<img src="二维码/桌码/' + i + '.png" alt="' + i + ' 号桌自助结账二维码">' +
+      '<div class="tip"><b>自助结账</b> · 付款后直接走</div>' +
+      '</div>';
+  }
+  document.getElementById("sheets").innerHTML = html;
+})();
+</script>
+</body>
+</html>

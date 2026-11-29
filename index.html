@@ -3046,6 +3046,77 @@
     .snack-count { min-height: 34px; padding: 7px 10px; }
     .sp-pay, .pay-pick { min-height: 38px; }
   }
+
+/* ============================================================
+   🌙 隔夜自助结账 · 待对账（客人凌晨扫码自己付的）
+   ============================================================ */
+#guestPaySection .box-head { margin-bottom: 6px; }
+.gp-item {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 0; border-bottom: 1px dashed var(--line);
+}
+.gp-item:last-child { border-bottom: none; }
+.gp-item.follow { background: #fff7ed; border-radius: 10px; padding: 10px 12px; margin: 4px 0; }
+.gp-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.gp-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px; color: var(--muted);
+}
+.gp-top b { font-size: 14px; }
+.gp-mode {
+  font-size: 11px; font-weight: 700; background: var(--green-soft);
+  color: var(--green-dark); border-radius: 99px; padding: 2px 8px;
+}
+.gp-flag {
+  font-size: 10.5px; font-weight: 800; background: #fee2e2; color: #b91c1c;
+  border-radius: 99px; padding: 2px 8px;
+}
+.gp-amt { font-size: 13px; color: #374151; }
+.gp-btns { display: flex; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+.gp-btns button {
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+  font-size: 12.5px; font-weight: 800; font-family: inherit; cursor: pointer;
+}
+.gp-ok { background: var(--green); color: #fff; border-color: var(--green); }
+.gp-no { background: #fff; color: var(--red); border-color: #f4c7c3; }
+
+#guestPaySection .gp-items { font-size: 12px; color: #6b7280; line-height: 1.6; }
+#guestPaySection .gp-items b { color: #374151; }
+
+#guestPaySection .gp-back {
+  border: 1px solid #f0c36d; background: #fffbf0; color: #92400e;
+}
+
+#guestPaySection .gp-settle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+#guestPaySection .gp-settle label {
+  font-size: 12.5px; font-weight: 700; color: #374151;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+#guestPaySection .gp-settle input {
+  width: 92px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 13px; font-family: inherit;
+}
+#guestPaySection .gp-wait { border: 1px solid #f0c36d; background: #fffbf0; color: #92400e; }
+
+#guestPaySection .gp-paidall { font-size: 12px; color: var(--muted); }
+
+#guestPaySection .gp-receipt {
+  width: 64px; height: 84px; object-fit: cover; border-radius: 6px;
+  border: 1px solid var(--line); cursor: zoom-in; margin: 4px 0 2px; display: block;
+}
+
+/* 待对账：左边账、右边客人上传的转账截图 */
+#guestPaySection .gp-item { display: flex; flex-direction: row; gap: 16px; align-items: flex-start; }
+#guestPaySection .gp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#guestPaySection .gp-shot { flex: 0 0 auto; }
+#guestPaySection .gp-shot .gp-receipt {
+  width: 150px; max-height: 210px; object-fit: contain; border-radius: 8px;
+  border: 1px solid var(--line); cursor: zoom-in; background: #fff; display: block;
+}
+@media (max-width: 640px) {
+  #guestPaySection .gp-item { flex-wrap: wrap; }
+  #guestPaySection .gp-shot .gp-receipt { width: 120px; max-height: 170px; }
+}
 </style>
 </head>
 <body>
@@ -3132,6 +3203,15 @@
     <div class="rb-list" id="rbList" hidden></div>
   </section>
   <div class="grid" id="grid"></div>
+
+  <!-- ★ 隔夜自助结账待对账（客人凌晨扫码自己付的，第二天老板勾一下） -->
+  <section class="card-box" id="guestPaySection" style="margin-top:18px;display:none;">
+    <div class="box-head">
+      <b>🌙 隔夜自助结账 · 待对账</b>
+      <span class="hint" id="guestPayHint"></span>
+    </div>
+    <div id="guestPayList"></div>
+  </section>
 
   <section class="card-box" id="resSection" style="margin-top:18px;">
     <div class="box-head">
@@ -4655,6 +4735,8 @@
       vapePrice: { g1: { retail: 40, t3: 38, t5: 36, t10: 32 }, g2: { retail: 45, t3: 43, t5: 40, t10: 36 }, staff1: 35, staff2: 35 },
       vapeStaffOn: false, vapeCardAdd: 5, vapeCardPer: "stick",
       members: [], employees: [], attendance: [], memberDetailId: "",
+      // ★ 凌晨自助结账：客人扫码自己付的临时记录（隔夜待对账，确认后生成正式结算记录）
+      guestPay: [],
       memSort: "",                   // 会员列表排序：""=默认（按名字）／balance／paid／used
       memSortDesc: true,             // 金额列默认从大到小
       reservations: [], autoSyncMin: 5,
@@ -4708,6 +4790,7 @@
     if (!Array.isArray(s.snackCart)) s.snackCart = [];
     if (!Array.isArray(s.snackHistory)) s.snackHistory = [];
     if (!Array.isArray(s.members)) s.members = [];
+    if (!Array.isArray(s.guestPay)) s.guestPay = [];
     if (!Array.isArray(s.employees)) s.employees = [];
     if (!Array.isArray(s.attendance)) s.attendance = [];
     if (typeof s.googleV !== "number") s.googleV = 0;
@@ -4830,7 +4913,8 @@
   // 以前每个按钮都得自己记得写 postToGoogle，漏一个就不同步（比如"打卡班次"下拉）。
   // 这里统一兜底：save() 时比对快照，新增/改过的推上去、删掉的从表格删掉。
   var REC_SYNC = [
-    { kind: "records",    get: function () { return state.history; },      payload: recordPayload },
+    // demo:true 的是本地联动演示生成的记录（?demo=1）——只在本机看，不推到云端
+    { kind: "records",    get: function () { return (state.history || []).filter(function (r) { return !r.demo; }); }, payload: recordPayload },
     { kind: "snacks",     get: function () { return state.snackHistory; }, payload: snackPayload },
     { kind: "vapes",      get: function () { return state.vapeHistory; },  payload: vapePayload },
     { kind: "attendance", get: function () { return state.attendance; },   payload: attPayload },
@@ -5923,8 +6007,8 @@
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.60.0";
-  var APP_DATE = "2026-11-27";
+  var APP_VER = "v3.61.0";
+  var APP_DATE = "2026-11-30";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
   // ============================================================
@@ -5935,6 +6019,16 @@
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.61.0", date: "2026-11-30", sum: "客人扫码自助结账，四种付款 + 次日对账", items: [
+      "新增 客人自助结账页：客人用微信 / 支付宝扫桌上二维码打开本桌账单，可自己开台、勾选零食饮料并实时同步桌台、结束或继续计时、查看账单，支持微信 / 支付宝扫码、澳币转账、会员扣卡四种付款方式",
+      "新增 付款后必须上传转账截图：客户端压缩到约 150KB 后随报付上传，主系统待对账显示截图缩略图、点开看大图，确认结算后随记录删除",
+      "新增 主系统隔夜自助结账 · 待对账：显示开始与结束时间、台费、零食饮料明细、付款方式与会员卡（4 位 ID），填实收点结算完成按实收入账，或点账不对退回桌台并原路退回会员台费",
+      "新增 会员 4 位 ID：新增会员自动分配，会员列表显示 ID 并支持按 ID 搜索，客人端搜名字时也能按 ID 找到会员",
+      "新增 桌码打印页：6 张带桌号的客人页二维码，A4 打印剪开贴桌",
+      "调整 客人端台费按分钟向上取整（不足 1 分钟按 1 分钟），与主系统计费口径一致，会员扣卡只抵扣台费、零食饮料单独结算",
+      "修复 客人勾选零食同步到桌台时重复叠加：客人页记录的已同步快照在回读桌台时先减掉，确认结束 / 刷新 / 主系统保存都不再翻倍",
+      "测试 界面测试新增隔夜自助结账用例，覆盖待对账列表、实收结算、会员 ID、未结算挂起"
+    ] },
     { ver: "v3.60.0", date: "2026-11-27", sum: "鸭嘴兽口味也能在编辑里排序", items: [
       "新增 鸭嘴兽编辑弹窗加「≡ 排序」，沿用零食那套：真实卡片 + 本代别序号、↑↓ 一步一移（按住连续挪）、顶 / 底 一步到本组最前最后、点序号直接输目标位置、一键整理（按名称 / 按库存 / 售罄沉底）并支持撤销",
       "调整 鸭嘴兽菜单卡片去掉 ⠿ 拖动把手，卡片整块点一下即加购",
@@ -6021,13 +6115,6 @@
       "调整 结算与编辑记录弹窗的两栏门槛从 900 降到 860，并要求高度不低于 560，iPhone Duo 展开 890×626 可一屏看到实收合计与确认结算",
       "调整 高度不足 560 的横屏手机仍保持单列，左栏账单明细的断点同步调整，记录列表保持不变",
       "测试 新增 `case_foldable_two_col_layout`，模拟 890×626 与 820×700"
-    ] },
-    { ver: "v3.56.0", date: "2026-11-11", sum: "列表分页、按钮放大与按人平分台费", items: [
-      "优化 零食饮料、鸭嘴兽、员工打卡、会员交易明细四个列表改为只渲染最近 100 条，并提供「显示更早的 100 条」，每个列表 600 条时整页 DOM 从 5.6 万降到 2.6 万",
-      "调整 列表编辑与删除使用原始下标，分页后不会点错行",
-      "调整 手机与平板常用按钮高度统一到 40px 以上",
-      "新增 编辑结算记录的「更多选项」增加按人头平分台费",
-      "测试 新增 `case_list_pagination_and_edit_split` 10 条断言，`工具/已知失败.txt` 清空，发布门禁全绿"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -6216,6 +6303,19 @@
 
   function genId() {
     return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  }
+  // ★ 会员 4 位识别码：新增会员自动分配，不重复（1000–9999）
+  //   只用来「认人」，不是密码；会员卡 / 客人自助页都显示它
+  function genMemberSid() {
+    var used = {};
+    for (var i = 0; i < state.members.length; i++) {
+      if (state.members[i].sid) used[String(state.members[i].sid)] = 1;
+    }
+    for (var k = 0; k < 300; k++) {
+      var v = 1000 + Math.floor(Math.random() * 9000);
+      if (!used[v]) return String(v);
+    }
+    return String(1000 + (state.members.length % 9000));
   }
 
   function rmbOf(aud) {
@@ -6580,7 +6680,374 @@
     else grid.classList.remove("has-extra-badges");
     renderHistory();
     try { if (typeof renderResPanel === "function") renderResPanel(); } catch (e) {}
+    renderGuestPay();
   }
+
+  // ============================================================
+  //  凌晨自助结账 · 隔夜待对账
+  //  客人在客人页扫码自己付完 → guestPay 里一条待对账；
+  //  第二天老板在这里勾一下：
+  //    ✓ 已对账 → 生成正式结算记录 + 清桌台 + 删 guestPay
+  //    ✗ 没收到 → 标待跟进（保留，微信联系客人）
+  // ============================================================
+  function guestPayOpen() {
+    return (state.guestPay || []).filter(function (g) {
+      return g && g.id && String(g.status || "wait") !== "ok";
+    }).sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+  }
+  function guestPayCount() { return guestPayOpen().length; }
+  function gpDemoMode() {
+    return typeof location !== "undefined" && /[?&]demo=1(?:&|$)/.test(location.search);
+  }
+  function gpDemoRemove(id) {
+    try {
+      var arr = JSON.parse(localStorage.getItem("mj_demo_guestpay") || "[]");
+      arr = arr.filter(function (x) { return x && x.id !== id; });
+      localStorage.setItem("mj_demo_guestpay", JSON.stringify(arr));
+    } catch (e) {}
+  }
+  function gpDemoUpdate(g) {
+    try {
+      var arr = JSON.parse(localStorage.getItem("mj_demo_guestpay") || "[]");
+      for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === g.id) arr[i] = g;
+      localStorage.setItem("mj_demo_guestpay", JSON.stringify(arr));
+    } catch (e) {}
+  }
+  function gpModeText(g) {
+    if (g.mode === "member") {
+      return "会员扣卡 · " + (g.memberName || "会员") + (g.memberSid ? "（" + g.memberSid + "）" : "");
+    }
+    return g.mode === "aud" ? "澳币转账" : (g.mode === "ali" ? "支付宝" : "微信");
+  }
+  function gpSnackCny(g) {
+    if (Number(g.amountCny) > 0.005) return round2(Number(g.amountCny));
+    return round2(Number(g.snack) * (Number(state.fxRate) || 0));
+  }
+  function gpItemsText(g) {
+    var items = g.items || [];
+    if (!items.length) return "";
+    return items.map(function (it) { return esc(it.name) + "×" + it.qty; }).join("、");
+  }
+  function gpTimeText(g) {
+    var s = Number(g.startedAt) || 0, e = Number(g.createdAt) || 0;
+    if (!s) return "";
+    return fmtHM(s) + " – " + (e ? fmtHM(e) : "…");
+  }
+  function gpFareSnackText(g) {
+    var isMem = g.mode === "member";
+    var fare = round2(Number(g.fare) || 0);
+    var snack = round2(Number(g.snack) || 0);
+    if (!isMem) {
+      var total = round2(Number(g.total) || 0);
+      if (g.mode === "aud") return "台费 " + fmtMoney(fare) + " ＋ 零食 " + fmtMoney(snack) + " ＝ 合计 " + fmtMoney(total);
+      return "台费 " + fmtMoney(fare) + " ＋ 零食 " + fmtMoney(snack) + " ＝ 合计 " + ("¥" + round2(Number(g.amountCny) || 0).toFixed(2));
+    }
+    var fareTxt = fmtMoney(fare) + (isMem ? "（会员扣卡）" : "");
+    if (snack <= 0.005) return fareTxt;
+    var snackTxt = g.snackMode === "aud" ? fmtMoney(snack) : ("¥" + round2(gpSnackCny(g)).toFixed(2));
+    return "台费 " + fareTxt + " ＋ 零食 " + snackTxt + "（" + (g.snackMode === "aud" ? "澳币转账" : (g.snackMode === "ali" ? "支付宝" : "微信")) + "）";
+  }
+  function renderGuestPay() {
+    var sec = document.getElementById("guestPaySection");
+    if (!sec) return;
+    var list = guestPayOpen();
+    if (!list.length) { sec.style.display = "none"; return; }
+    sec.style.display = "block";
+    var hint = document.getElementById("guestPayHint");
+    if (hint) hint.textContent = list.length + " 笔待处理 · 客人凌晨自己付的";
+    var html = "";
+    list.forEach(function (g) {
+      var follow = String(g.status || "") === "followup";
+      var timeTxt = gpTimeText(g);
+      var itemsTxt = gpItemsText(g);
+      // 左边是账，右边的空白放客人上传的转账截图（点开看大图）
+      html += '<div class="gp-item' + (follow ? " follow" : "") + '">' +
+        '<div class="gp-main">' +
+        '<div class="gp-top"><span class="gp-time">' + esc(timeTxt) + '</span>' +
+        '<b>' + esc(g.tableName || (g.tableNo + " 号桌")) + '</b>' +
+        '<span class="gp-mode">' + gpModeText(g) + '</span>' +
+        (follow ? '<span class="gp-flag">待跟进</span>' : "") + '</div>' +
+        '<div class="gp-amt">' + gpFareSnackText(g) + '</div>' +
+        (itemsTxt ? '<div class="gp-items">🍜 ' + itemsTxt + '</div>' : '<div class="gp-items" style="color:var(--muted);">🍜 没拿零食饮料</div>') +
+        '<div class="gp-settle">' +
+        (gpNeedPay(g) ?
+          '<label>实收 ' + (gpChannelIsCny(g) ? "¥" : "$") + '<input type="number" step="0.01" min="0" value="' + gpDefaultPay(g).toFixed(2) + '" data-gp-in="' + esc(g.id) + '"></label>' :
+          '<span class="gp-paidall">台费已从会员卡扣完，不用再收</span>') +
+        '<button type="button" class="gp-ok" data-gp="settle" data-id="' + esc(g.id) + '">✓ 结算完成</button>' +
+        '<button type="button" class="gp-back" data-gp="revert" data-id="' + esc(g.id) + '">⚠️ 账不对，退回桌台</button>' +
+        '</div></div>' +
+        (g.receipt ? '<div class="gp-shot"><img class="gp-receipt" src="' + g.receipt + '" data-gp="receipt" data-id="' + esc(g.id) + '" alt="转账截图" title="点开看转账截图"></div>' : "") +
+        '</div>';
+    });
+    document.getElementById("guestPayList").innerHTML = html;
+  }
+  // 一条报付拆成收款明细（和结算记录同一套 parts 结构）
+  function gpTransferPart(amount, ch, item, cny) {
+    if (ch === "aud") return { amount: amount, payType: "cash", cashChannel: "transfer", due: amount, fee: 0, rmb: null, item: item };
+    return { amount: amount, payType: "rmb", rmbChannel: ch === "ali" ? "ali" : "wx", due: amount, fee: 0,
+             rmb: (cny != null && Number(cny) > 0) ? round2(Number(cny)) : round2(amount * (Number(state.fxRate) || 0)), item: item };
+  }
+  function gpParts(g) {
+    var out = [];
+    var isMem = g.mode === "member";
+    var fare = round2(Number(g.fare) || 0);
+    var snack = round2(Number(g.snack) || 0);
+    var total = round2(Number(g.total) || 0);
+    if (isMem) {
+      out.push({ amount: fare, payType: "member", memberId: g.memberId || "", memberName: g.memberName || "", due: fare, fee: 0, rmb: null, item: "台费" });
+      if (snack > 0.005) out.push(gpTransferPart(snack, g.snackMode || "wx", "零食", gpSnackCny(g)));
+    } else {
+      out.push(gpTransferPart(total, g.mode || "wx", "台费+零食", Number(g.amountCny) || null));
+    }
+    return out;
+  }
+  function guestPayConfirm(g) {
+    if (!g) return;
+    var isMem = g.mode === "member";
+    var dueAud = isMem ? round2(Number(g.snack) || 0) : round2(Number(g.total) || 0);
+    var payAud, payCny = null;
+    if (g.paidCny != null) {
+      // 人民币渠道：实收填的是人民币
+      payCny = round2(Number(g.paidCny) || 0);
+      var cnyDue = round2(Number(g.amountCny) || 0);
+      if (Math.abs(payCny - cnyDue) < 0.015) payAud = dueAud;     // 和客人报的一致 → 视为正好（不吃汇率差）
+      else payAud = round2(payCny / (Number(state.fxRate) || 0) * 100) / 100;
+    } else {
+      payAud = round2(Number(g.paidAud != null ? g.paidAud : dueAud) || 0);
+    }
+    var pay = payAud;
+    var short = round2(dueAud - pay);
+    var grand = round2(Number(g.total) || 0);
+    var balanceUsed = isMem ? round2(Number(g.fare) || 0) : 0;
+    var collected = round2(balanceUsed + pay);
+    var parts = gpPartsForPay(g, pay, payCny);
+    var cashSum = 0, rmbSum = 0, rmbActual = 0;
+    parts.forEach(function (p) {
+      if (p.payType === "cash") cashSum = round2(cashSum + p.due);
+      if (p.payType === "rmb") { rmbSum = round2(rmbSum + p.due); rmbActual = round2(rmbActual + (p.rmb || 0)); }
+    });
+    var payType = isMem ? (pay > 0.005 ? "mixed" : "member") : (g.mode === "aud" ? "cash" : "rmb");
+    var startTs = Number(g.startedAt) || 0;
+    var endTs = Number(g.createdAt) || Date.now();
+    var ms = startTs ? Math.max(0, endTs - startTs) : 0;
+    // ★ 点「结算完成」就代表老板认同这笔账：应收 = 实收，不记欠款、不记多收可退
+    var noteTxt = "";
+    var rec = {
+      id: genId(),
+      tableNo: g.tableNo,
+      name: g.tableName || (g.tableNo + " 号桌"),
+      mahjongType: g.mahjongType || "",
+      startTs: startTs, endTs: endTs,
+      date: g.bizDate || bizDate(endTs),
+      realDate: fmtDate(endTs),
+      start: startTs ? fmtHM(startTs) : "",
+      end: startTs ? fmtEndHM(endTs, startTs) : fmtHM(endTs),
+      hours: startTs ? fmtHours(ms) : "",
+      tableFee: isMem ? round2(Number(g.fare) || 0) : collected,
+      tableAll: isMem ? round2(Number(g.fare) || 0) : collected,
+      fine: 0,
+      other: round2(Number(g.snack) || 0),
+      extras: (g.items || []).map(function (it) { return { name: it.name, price: it.price, qty: it.qty }; }),
+      total: collected,
+      fee: 0,
+      grand: collected,
+      collected: collected,
+      cashSum: cashSum, cardSum: 0, rmbSum: rmbSum, rmbActual: rmbActual,
+      perTable: grand,
+      unpaid: 0,
+      carryIn: 0,
+      parts: parts,
+      payType: payType,
+      memberId: isMem ? (g.memberId || "") : "",
+      memberName: isMem ? (g.memberName || "") : "",
+      balanceUsed: balanceUsed,
+      memberUsed: balanceUsed,
+      mergedTable: "", mergedSum: 0,
+      note: noteTxt,
+      source: "guest",
+      time: new Date().toLocaleString("zh-CN"),
+      range: startTs ? (fmtHM(startTs) + " – " + fmtHM(endTs)) : ""
+    };
+    if (g.demo) rec.demo = true;            // 本地演示：不推云端
+    state.history.push(rec);
+    var t = state.tables[g.tableNo];
+    if (t) {
+      t.status = "idle";
+      t.sessionStart = null;
+      t.elapsedAtPause = 0;
+      t.endedAt = null;
+      t.extras = [];
+      t.fine = 0;
+      t.note = "";
+    }
+    state.guestPay = (state.guestPay || []).filter(function (x) { return x.id !== g.id; });
+    save();
+    render();
+    if (g.demo) {
+      gpDemoRemove(g.id);            // 本地演示：只清演示数据，不碰云端
+      try { localStorage.removeItem("mj_demo_table"); } catch (e) {}
+    } else {
+      try { postToGoogle("records", [recordPayload(rec)]); } catch (e) {}
+      try { postDelete("guestPay", g.id); } catch (e) {}
+      try { if (typeof pushTableStates === "function") pushTableStates(); } catch (e) {}
+    }
+    logOp("自助结账入账", (g.tableName || (g.tableNo + " 号桌")) + "　实收 " + fmtMoney(collected) +
+          "（报付 " + fmtMoney(grand) + "）");
+    toast("已入账：" + (g.tableName || (g.tableNo + " 号桌")) + " 实收 " + fmtMoney(collected));
+  }
+  // 按「实收」重算收款明细（少收时明细按实际金额）
+  // 这条报付实际按什么渠道收：会员只看零食渠道，非会员看整单渠道
+  function gpChannel(g) {
+    return g.mode === "member" ? (g.snackMode || "wx") : (g.mode || "wx");
+  }
+  function gpChannelIsCny(g) {
+    var ch = gpChannel(g);
+    return ch === "wx" || ch === "ali";
+  }
+  // 要不要填实收：只有「会员扣卡 + 有零食」或「非会员」才需要；会员只扣台费就没什么可填的
+  function gpNeedPay(g) {
+    if (g.mode !== "member") return true;
+    return round2(Number(g.snack) || 0) > 0.005;
+  }
+  function gpDefaultPay(g) {
+    var isMem = g.mode === "member";
+    if (gpChannelIsCny(g)) return round2(Number(g.amountCny) || 0);   // 人民币：实收填人民币
+    return round2(isMem ? (Number(g.snack) || 0) : (Number(g.total) || 0));   // 澳币：实收填澳币
+  }
+  function gpShowReceipt(g) {
+    if (!g || !g.receipt) return;
+    var ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out;";
+    var img = document.createElement("img");
+    img.src = g.receipt;
+    img.style.cssText = "max-width:92vw;max-height:90vh;border-radius:12px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.35);";
+    ov.appendChild(img);
+    ov.addEventListener("click", function () { ov.remove(); });
+    document.body.appendChild(ov);
+  }
+  function gpPartsForPay(g, pay, payCny) {
+    var out = [];
+    var isMem = g.mode === "member";
+    // 实收和客人报的金额一致时，用客人页算好的人民币（汇率可能已经变了，别重算出入）
+    var sameAsReported = Math.abs(pay - (isMem ? (Number(g.snack) || 0) : (Number(g.total) || 0))) < 0.005;
+    var cny = (sameAsReported && Number(g.amountCny) > 0) ? Number(g.amountCny) : null;
+    var useCny = (payCny != null && Number(payCny) > 0) ? round2(Number(payCny)) : cny;
+    if (isMem) {
+      var fare = round2(Number(g.fare) || 0);
+      out.push({ amount: fare, payType: "member", memberId: g.memberId || "", memberName: g.memberName || "", due: fare, fee: 0, rmb: null, item: "台费" });
+      if (pay > 0.005) {
+        var ch = g.snackMode || "wx";
+        out.push(gpTransferPart(pay, ch, "零食", ch === "aud" ? null : (useCny != null ? round2(useCny) : round2(pay * (Number(state.fxRate) || 0)))));
+      }
+    } else if (pay > 0.005) {
+      var ch2 = g.mode || "wx";
+      out.push(gpTransferPart(pay, ch2, "台费+零食", ch2 === "aud" ? null : (useCny != null ? round2(useCny) : round2(pay * (Number(state.fxRate) || 0)))));
+    }
+    return out;
+  }
+  // 等待补缴：先不生成记录，留在待对账里，补到后再结算
+  function guestPayWait(g) {
+    if (!g) return;
+    g.status = "followup";
+    save();
+    render();
+    if (g.demo) gpDemoUpdate(g);
+    else { try { postToGoogle("guestPay", [g]); } catch (e) {} }
+    toast("已标记等待补缴，补到后再点「结算完成」");
+  }
+
+  // 客人报的金额 / 内容不对  }
+  // 客人报的金额 / 内容不对 → 退回桌台重新结算。
+  // ★ 如果客人已经扣过会员台费：先原路退回会员卡（写一条「余额调整 +X」），店员再从头手动结算
+  function guestPayRevert(g) {
+    if (!g) return;
+    var t = state.tables[g.tableNo];
+    if (t && t.status !== "idle" && t.sessionStart) {
+      toast((g.tableName || (g.tableNo + " 号桌")) + " 正在打，先把那张桌处理掉再退回");
+      return;
+    }
+    var startTs = Number(g.startedAt) || 0;
+    var endTs = Number(g.createdAt) || Date.now();
+    var refund = round2(Number(g.memberFare) || 0);
+    var refunded = false;
+    if (refund > 0.005 && !g.demo) {
+      var m = null;
+      try { m = findMember(g.memberId); } catch (e) {}
+      if (m) {
+        var txn = {
+          id: genId(), type: "adjust", adjust: refund, amount: refund,
+          balanceAfter: round2((Number(m.balance) || 0) + refund),
+          date: fmtDate(Date.now()), time: fmtHM(Date.now()), ts: Date.now(),
+          note: "自助结账退回 · " + (g.tableName || (g.tableNo + " 号桌"))
+        };
+        m.balance = txn.balanceAfter;
+        m.txns.push(txn);
+        try { postToGoogle("memberRows", [memberTxnRow(m, txn)]); } catch (e) {}
+        refunded = true;
+        logOp("自助结账退回", (m.name || "") + " 退回会员卡 " + fmtMoney(refund) + "（" + (g.tableName || "") + "）");
+      }
+    }
+    if (t) {
+      t.status = "ended";
+      t.sessionStart = startTs || endTs;
+      t.endedAt = endTs;
+      t.elapsedAtPause = 0;
+      t.extras = (g.items || []).map(function (it) { return { name: it.name, price: it.price, qty: it.qty }; });
+      t.fine = 0;
+      t.carry = 0;
+      t.memberPaid = 0;          // 已经退回卡里了，别再提醒「已扣会员」
+      t.note = refunded
+        ? "客人自助结算有误 · 会员台费 " + fmtMoney(refund) + " 已退回卡"
+        : "客人自助结算有误 · 已退回，请重新结算";
+    }
+    state.guestPay = (state.guestPay || []).filter(function (x) { return x.id !== g.id; });
+    save();
+    render();
+    if (g.demo) {
+      gpDemoRemove(g.id);
+      try { localStorage.removeItem("mj_demo_table"); } catch (e) {}
+    } else {
+      try { postDelete("guestPay", g.id); } catch (e) {}
+      try { if (typeof pushTableStates === "function") pushTableStates(); } catch (e) {}
+    }
+    toast(refunded
+      ? "已退回会员卡 " + fmtMoney(refund) + "，桌台已恢复，请重新手动结算"
+      : "已退回 " + (g.tableName || (g.tableNo + " 号桌")) + "，请重新手动结算");
+  }
+  function guestPayFollowup(g) {
+    if (!g) return;
+    g.status = "followup";
+    save();
+    render();
+    if (g.demo) gpDemoUpdate(g);
+    else { try { postToGoogle("guestPay", [g]); } catch (e) {} }
+    toast("已标记待跟进，记得微信问一下");
+  }
+  (function () {
+    var el = document.getElementById("guestPaySection");
+    if (!el) return;
+    el.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest("button[data-gp]") : null;
+      if (!btn) return;
+      var id = btn.getAttribute("data-id");
+      var g = (state.guestPay || []).filter(function (x) { return x && x.id === id; })[0];
+      if (!g) return;
+      var op = btn.getAttribute("data-gp");
+      if (op === "settle") {
+        var inp = document.querySelector('[data-gp-in="' + id + '"]');
+        var val = round2(parseFloat(inp ? inp.value : "") || 0);
+        if (gpChannelIsCny(g)) { g.paidCny = val; g.paidAud = null; }
+        else { g.paidAud = val; g.paidCny = null; }
+        guestPayConfirm(g);
+      } else if (op === "revert") {
+        guestPayRevert(g);
+      } else if (op === "receipt") {
+        gpShowReceipt(g);
+      } else {
+        guestPayFollowup(g);
+      }
+    });
+  })();
 
   // "HH:MM" → 分钟数（用来排序；解析不出来返回 -1）
   function timeMinutes(str) {
@@ -6898,6 +7365,7 @@
       t.elapsedAtPause = 0;
       t.lastResult = null;
       t.fine = 0;                 // ★ v3.57.0：新的一场从 0 开始（上一场已结清）
+      t.memberPaid = 0;           // 新的一场，上一场的"客人已扣会员"标记清掉
       save(); render();
     } else if (act === "resume") {
       if (t.status === "paused") {
@@ -6999,6 +7467,7 @@
       t.endedAt = null;
       t.extras = [];
       t.fine = 0;                 // ★ v3.57.0：作废这一场 → 罚款一起清掉
+      t.memberPaid = 0;           // 取消计时 → 这一场的"客人已扣会员"标记也清掉
       t.note = "";
       save(); render();
     } else if (act === "manual") {
@@ -7695,11 +8164,18 @@
       exSum = round2(exSum);
       extraLine = "含零食：<b>" + txts.join("、") + "</b>（" + fmtMoney(exSum) + "）<br>";
     }
+    var memPaidWarn = "";
+    if (round2(Number(t.memberPaid) || 0) > 0.005) {
+      memPaidWarn = '<div style="background:#fffbeb;border:1px solid #fde68a;color:#7c2d12;border-radius:8px;' +
+        'padding:8px 10px;margin-top:8px;font-size:12.5px;line-height:1.6;font-weight:600;">' +
+        "⚠️ 这桌客人自助结账时已从会员卡扣过台费 <b>" + fmtMoney(round2(Number(t.memberPaid) || 0)) +
+        "</b>，这里不要再选会员抵扣（否则会扣两次）</div>";
+    }
     document.getElementById("sInfo").innerHTML =
       "日期：<b>" + esc(fmtDate(startTs)) + "</b><br>" +
       "开始时间：<b>" + esc(fmtHM(startTs)) + "</b>　结束时间：<b>" + esc(fmtEndHM(endTs, startTs)) + "</b><br>" +
       "小时数：<b>" + fmtHours(endTs - startTs) + " 小时</b>" +
-      (extraLine ? "<br>" + extraLine : "");
+      (extraLine ? "<br>" + extraLine : "") + memPaidWarn;
     document.getElementById("sOther").value = exSum;
     // ★ v3.57.0：罚款提前存在这一场上（自助阶段就能填）→ 打开结算直接预填；
     //   编辑历史记录时 openSettleEdit 后面会再用 rec.fine 覆盖一次
@@ -7888,7 +8364,7 @@
     for (var i = 0; i < state.members.length; i++) {
       var m = state.members[i];
       if (f) {
-        var hay = ((m.name || "") + " " + (m.phone || "")).toLowerCase();
+        var hay = ((m.name || "") + " " + (m.phone || "") + " " + (m.sid || "")).toLowerCase();
         if (hay.indexOf(f) < 0) continue;
       }
       n++;
@@ -8644,6 +9120,7 @@
     t.elapsedAtPause = 0;
     t.extras = [];
     t.fine = 0;                 // ★ v3.57.0：这一场的罚款已经记进记录了 → 桌台清零
+    t.memberPaid = 0;           // 重新结算完成 → 客人已扣会员的提醒清掉
     t.note = "";                // ★ v3.36.0：这一场已经结清 → 桌卡上的备注一起清掉（用户要求）
     var waived = shortBy > 0.005 && settleData.shortChoice === "waive";
     t.carry = (shortBy > 0.005 && !waived) ? shortBy : 0;   // 没收到的：记在桌上 或 直接免除
@@ -9355,7 +9832,7 @@
     for (var i = 0; i < mems.length; i++) {
       var m = mems[i];
       if (f) {
-        var hay = ((m.name || "") + " " + (m.phone || "")).toLowerCase();
+        var hay = ((m.name || "") + " " + (m.phone || "") + " " + (m.sid || "")).toLowerCase();
         if (hay.indexOf(f) < 0) continue;
       }
       out.push(m);
@@ -10447,6 +10924,7 @@
     }
     var oldName = m.name, oldPhone = m.phone;
     m.name = name; m.phone = phone;
+    if (!m.sid) m.sid = genMemberSid();          // 老会员第一次改资料时补发 4 位 ID
     // 姓名/电话也在流水行里，要一起重新推上云端
     for (var j = 0; j < (m.txns || []).length; j++) {
       if (m.txns[j].id) postToGoogle("memberRows", [memberTxnRow(m, m.txns[j])]);
@@ -11213,7 +11691,7 @@
   function memberTxnRow(m, t) {
     if (t.type === "recharge") {
       return {
-        id: t.id || "", memberId: m.id || "", name: m.name || "", phone: m.phone || "",
+        id: t.id || "", memberId: m.id || "", name: m.name || "", phone: m.phone || "", sid: m.sid || "",
         rechargeDate: t.date || "",
         rechargeTime: t.time || "",                 // ★ 必须存！提成"自动判定"靠它
         payAmount: t.payAmount != null ? t.payAmount : (t.amount || 0),
@@ -11243,7 +11721,7 @@
       var adjVal = (t.adjust != null ? Number(t.adjust) : (Number(t.amount) || 0));
       if (isNaN(adjVal)) adjVal = 0;
       return {
-        id: t.id || "", memberId: m.id || "", name: m.name || "", phone: m.phone || "",
+        id: t.id || "", memberId: m.id || "", name: m.name || "", phone: m.phone || "", sid: m.sid || "",
         rechargeDate: "", payAmount: "", creditedAmount: "",
         deductDate: t.date || "",
         deductTime: t.time || "",
@@ -11255,7 +11733,7 @@
       };
     }
     return {
-      id: t.id || "", memberId: m.id || "", name: m.name || "", phone: m.phone || "",
+      id: t.id || "", memberId: m.id || "", name: m.name || "", phone: m.phone || "", sid: m.sid || "",
       rechargeDate: "", payAmount: "", creditedAmount: "",
       deductDate: t.date || "",
       deductTime: t.time || "",
@@ -11270,7 +11748,7 @@
   //   否则云端行里没有这个人 → 拉云端整表替换时新加的会员会被抹掉。
   function memberPlaceholderRow(m) {
     return {
-      id: "mem_" + (m.id || ""), memberId: m.id || "", name: m.name || "", phone: m.phone || "",
+      id: "mem_" + (m.id || ""), memberId: m.id || "", name: m.name || "", phone: m.phone || "", sid: m.sid || "",
       rechargeDate: "", payAmount: "", creditedAmount: "",
       deductDate: "", deductTime: "", deductAmount: "", adjustAmount: "",
       balance: Number(m.balance) || 0, note: "", commWho: "", deleted: ""
@@ -12766,11 +13244,12 @@ function pullTableStates() {
         if (!name) continue;
         // ★ v3.56.9：余额也按云端行还原（零流水会员的占位行就靠这条；
         //   有流水的会员下面会按流水重算，不受影响）
-        mem = { id: mid || genId(), name: name, phone: phone, balance: numOr(r.balance, 0) || 0, txns: [] };
+        mem = { id: mid || genId(), sid: r.sid ? String(r.sid) : "", name: name, phone: phone, balance: numOr(r.balance, 0) || 0, txns: [] };
         state.members.push(mem);
         byId[mem.id] = mem;
       }
       if (phone && !mem.phone) mem.phone = phone;
+      if (r.sid && !mem.sid) mem.sid = String(r.sid);
       if (name) lastMember = mem;
 
       var pay = numOr(r.payAmount, null);
@@ -17195,7 +17674,7 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
       var m0 = state.members[i];
       totalBal += Number(m0.balance) || 0;
       if (q) {
-        var hay = ((m0.name || "") + " " + (m0.phone || "")).toLowerCase();
+        var hay = ((m0.name || "") + " " + (m0.phone || "") + " " + (m0.sid || "")).toLowerCase();
         if (hay.indexOf(q) < 0) continue;
       }
       list.push(m0);
@@ -17263,7 +17742,7 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
             ' style="margin:1px 0 2px;padding:1px 7px;font-size:12px;line-height:1.5;' +
             'border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;' +
             'color:#6b7280;">✎ 改名</button>' +
-            '<div class="mem-phone">' + esc(mm.phone || "未填电话") + "</div>" +
+            '<div class="mem-phone">' + esc(mm.phone || "未填电话") + (mm.sid ? "　·　ID " + esc(mm.sid) : "") + "</div>" +
           "</div>" +
         "</div></td>" +
         '<td class="num"><span class="mem-bal' + balCls + '">' + fmtMoney(bal) + "</span></td>" +
@@ -17452,7 +17931,7 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
       phoneEl.focus();
       return;
     }
-    state.members.push({ id: genId(), name: name, phone: phone, balance: 0, txns: [] });
+    state.members.push({ id: genId(), sid: genMemberSid(), name: name, phone: phone, balance: 0, txns: [] });
     nameEl.value = ""; phoneEl.value = "";
     document.getElementById("memSearch").value = "";
     save(); renderMembers();
@@ -21589,6 +22068,40 @@ document.addEventListener("mousedown", function (e) {
     if (ov && t === ov) closeRmbBill();
   });
 
+  // ★ 本地联动演示：把客人页「演示模式」写的桌台 / 报付并进来
+  //   基础版本地打开（没有 Firebase 配置）才生效；线上 Firebase 版有配置 → 跳过
+  function applyDemoGuestPay() {
+    try { if (typeof fbCfg === "function" && fbCfg()) return; } catch (e) {}
+    try { if (typeof location !== "undefined" && /[?&]demo=0(?:&|$)/.test(location.search)) return; } catch (e) {}
+    try {
+      var arr = JSON.parse(localStorage.getItem("mj_demo_guestpay") || "[]");
+      if (!Array.isArray(arr)) arr = [];
+      var have = {};
+      (state.guestPay || []).forEach(function (g) { if (g && g.id) have[g.id] = 1; });
+      arr.forEach(function (g) { if (g && g.id && !have[g.id]) state.guestPay.push(g); });
+      // 客人页的开台 / 停表 / 勾零食都会写在本机 → 这里套用（只改内存、不 save）
+      var dt = null;
+      try { dt = JSON.parse(localStorage.getItem("mj_demo_table") || "null"); } catch (e) {}
+      if (dt && dt.tableNo && state.tables[dt.tableNo]) {
+        var td = state.tables[dt.tableNo];
+        td.status = dt.status || (Number(dt.endedAt) ? "ended" : "running");
+        td.sessionStart = Number(dt.sessionStart) || 0;
+        td.endedAt = Number(dt.endedAt) || 0;
+        td.elapsedAtPause = 0;
+        td.extras = Array.isArray(dt.extras) ? dt.extras : [];
+        td.note = (td.status === "idle") ? "" : ("（演示）客人在 " + dt.tableNo + " 号桌自助结账");
+      }
+    } catch (e) {}
+  }
+  applyDemoGuestPay();
+  // 客人页在另一个标签页开台 / 加零食 / 报付 → 这个页面自动刷新（不用手动按刷新）
+  try {
+    if (typeof window !== "undefined") window.addEventListener("storage", function (e) {
+      if (!e || (e.key !== "mj_demo_guestpay" && e.key !== "mj_demo_table")) return;
+      applyDemoGuestPay();
+      render();
+    });
+  } catch (e) {}
   render();
   renderSnacks();
   renderMembers();
@@ -21798,6 +22311,11 @@ var FB_COLS = [
       var o = [], i, c, m2 = fbMergeCol("stockLogs", rows, function () { return state.stockLogs; });
       for (i = 0; i < m2.length; i++) { c = cleanStockLog(m2[i]); if (c) o.push(c); }
       if (o.length) { if (o.length > 200) o.length = 200; state.stockLogs = o; } } },
+  { node: "guestPay", apply: function (rows) {
+      // 凌晨自助结账的临时记录：整份以云端为准，但刚确认删掉的行 20 秒内别复活
+      var m2 = fbMergeCol("guestPay", rows, function () { return state.guestPay || []; });
+      state.guestPay = m2.filter(function (x) { return x && x.id; });
+    } },
   { node: "tableStates", apply: function (rows) { applyTableStates(rows); } },
   { node: "settings", apply: function (rows) { if (rows.length) applySettingRows(rows); } }
 ];
@@ -22292,6 +22810,8 @@ function fbTblPayload(no) {
            carry: Number(t.carry) || 0,
            // ★ v3.57.0：这一场的罚款（并进台费，4 人分）也要同步，别的设备才看得到
            fine: Number(t.fine) || 0,
+           // 客人自助结账时已经扣过会员台费（搬回桌台时记的）→ 别的设备结算也要提示
+           memberPaid: Number(t.memberPaid) || 0,
            extras: t.extras || [],
            mahjongType: t.mahjongType || "108", note: t.note || "" };
 }
@@ -22322,6 +22842,7 @@ function applyTableStates(rows) {
       if (r.carry !== undefined) t.carry = Number(r.carry) || 0;
       // ★ v3.57.0：罚款；云端老格式没这个字段 → 不动本机（本地有值的会被迁移重推补上）
       if (r.fine !== undefined) t.fine = Number(r.fine) || 0;
+      if (r.memberPaid !== undefined) t.memberPaid = Number(r.memberPaid) || 0;
       // ★★ 空数组的坑 ★★
       //   火库【不保存空数组】✗ extras=[] 会被直接删键 ✗
       //   于是云端"没有 extras"有两种情况：
