@@ -724,6 +724,7 @@
     var scr = $("#screen");
     var html = "";
     var step = S.step;
+    document.body.classList.toggle("has-back", !!prevStep());
 
     if (step === "load") {
       html = '<div class="center"><div class="spinner"></div><b>加载中…</b><p>正在读取本桌账单</p></div>';
@@ -1455,10 +1456,13 @@
 <style>
   .back-link {
     display: inline-flex; align-items: center; gap: 8px;
+    position: fixed; left: 14px; top: 12px; z-index: 60;
     border: 1.5px solid #cfe3d8; background: #fff; border-radius: 999px;
     color: var(--green-dark); font-size: 15px; font-weight: 800;
-    font-family: inherit; padding: 9px 18px; margin: 2px 0 12px; cursor: pointer;
-    box-shadow: 0 2px 10px rgba(15,23,42,.08);
+    font-family: inherit; padding: 9px 16px; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(15,23,42,.16);
   }
   .back-link:active { transform: scale(.97); background: var(--green-soft); }
+  /* 有「上一步」时头部留出悬浮按钮的位置，避免按钮盖住店名 */
+  body.has-back header { padding-top: 64px; }
 </style>
