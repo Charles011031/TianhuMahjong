@@ -64,7 +64,12 @@
 (function () {
   "use strict";
   var N = 6;
-  var html = "";
+  var html = '<div class="card total">' +
+    '<div class="brand">天胡麻将馆</div>' +
+    '<div class="no" style="font-size:10mm;">总码</div>' +
+    '<img src="二维码/总码.png" alt="总码：扫码选桌">' +
+    '<div class="tip"><b>扫码选桌</b> · 开台 / 结账</div>' +
+    '</div>';
   for (var i = 1; i <= N; i++) {
     html += '<div class="card">' +
       '<div class="brand">天胡麻将馆</div>' +
