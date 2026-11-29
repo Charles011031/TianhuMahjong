@@ -293,6 +293,7 @@
     stopTs: 0,
     mode: "", member: null, snackMode: "",
     payAud: 0, payCh: "", receipt: "", syncedExtras: [], goodsFilter: "all",
+    stockCache: {}, syncedCart: {},
     busy: false,
     result: null
   };
@@ -367,6 +368,16 @@
       };
     });
     return out;
+  }
+  // 记住库存行的 RTDB 键和当前库存（真实模式要按行扣库存）
+  function cacheInventory(rows) {
+    S.stockCache = {};
+    var arr = rowsArr(rows);
+    var keys = Array.isArray(rows) ? arr.map(function (_, i) { return i; }) : Object.keys(rows || {});
+    arr.forEach(function (r, i) {
+      if (!r || !r.id) return;
+      S.stockCache[String(r.id)] = { key: keys[i] != null ? keys[i] : i, stock: Number(r.stock) || 0 };
+    });
   }
   function parseGoods(rows) {
     var arr = rows ? (Array.isArray(rows) ? rows : Object.keys(rows).map(function (k) { return rows[k]; })) : [];
@@ -561,6 +572,7 @@
         S.baseExtras = subtractExtras(Array.isArray(t.extras) ? t.extras : [], readSyncedExtras());
         S.tableName = t.name || (S.tableNo + " 号桌");
         S.tables = parseTables(res[1]);
+        cacheInventory(res[2]);
         S.goods = parseGoods(res[2]);
         S.members = parseMembers(res[3]);
         S.step = needOpen() ? "open" : "bill";
@@ -1172,8 +1184,46 @@
     scheduleExtrasSync._t = setTimeout(syncTableExtras, 250);
   }
   // 客人勾了零食 → 立刻让系统那边桌卡也显示（不用等停表）
+  // 客人勾选/取消 → 云端库存跟着扣/加（挂账的零食必须从库存里减掉）
+  function syncStockForCart() {
+    var cart = S.cart || {};
+    var changed = [];
+    Object.keys(cart).forEach(function (id) {
+      var q = Number(cart[id]) || 0;
+      var prev = Number(S.syncedCart[id]) || 0;
+      if (q !== prev) changed.push({ id: id, diff: q - prev });
+      S.syncedCart[id] = q;
+    });
+    Object.keys(S.syncedCart).forEach(function (id) {
+      var q = Number(cart[id]) || 0;
+      if (!(id in cart) && S.syncedCart[id] !== q) {
+        changed.push({ id: id, diff: q - Number(S.syncedCart[id]) });
+        S.syncedCart[id] = q;
+      }
+    });
+    if (!changed.length) return;
+    if (DEMO) {
+      var st = localState();
+      changed.forEach(function (c) {
+        (st.snackMenu || []).forEach(function (g) {
+          if (g.id === c.id) g.stock = Math.max(0, (Number(g.stock) || 0) - c.diff);
+        });
+      });
+      try { localStorage.setItem("mahjong_timer_v4", JSON.stringify(st)); } catch (e) {}
+      return;
+    }
+    changed.forEach(function (c) {
+      var info = S.stockCache[c.id];
+      if (!info) return;
+      var val = Math.max(0, info.stock - c.diff);
+      info.stock = val;
+      fbWrite("inventory/" + info.key + "/stock", val, "PATCH").catch(function () {});
+    });
+  }
+
   function syncTableExtras() {
     if (!S.table) return;
+    syncStockForCart();
     var extras = mergedExtras();
     S.table.extras = extras;
     if (DEMO) {
