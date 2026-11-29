@@ -1318,17 +1318,30 @@
   setInterval(function () {
     if (S.step === "bill" && S.table && S.table.status !== "ended") render();
   }, 5000);
-  // 真实模式：每 10 秒问一次桌台（系统端改了开始时间 / 停表，客人页跟上）
+  // 真实模式：每 5 秒同步一次桌台（另一台设备开台 / 勾零食 / 停表 / 结账都能跟上）
   setInterval(function () {
     if (DEMO || !S.tableNo || !S.table) return;
-    if (S.step !== "bill" && S.step !== "open" && S.step !== "goods") return;
     fbGet("tableStates").then(function (rows) {
       var t2 = parseTable(rows);
       if (!t2) return;
-      var same = Number(t2.sessionStart) === Number(S.table.sessionStart) &&
-                 Number(t2.endedAt) === Number(S.table.endedAt) && t2.status === S.table.status;
       S.tables = parseTables(rows);
+      // 别的设备或主系统已经把这张桌结掉了
+      if (t2.status === "idle" && S.step !== "open" && S.step !== "wait" && S.step !== "load") {
+        S.table = Object.assign({}, S.table, { status: "idle", sessionStart: 0, endedAt: 0 });
+        S.baseExtras = [];
+        S.step = "open"; render();
+        toast("这桌已经结过账了");
+        return;
+      }
+      var cur = mergedExtras();
+      var extChanged = JSON.stringify((t2.extras || []).map(function (x) { return x.name + ":" + x.qty; })) !==
+                       JSON.stringify(cur.map(function (x) { return x.name + ":" + x.qty; }));
+      var same = Number(t2.sessionStart) === Number(S.table.sessionStart) &&
+                 Number(t2.endedAt) === Number(S.table.endedAt) &&
+                 t2.status === S.table.status && !extChanged;
       if (!same) {
+        // 云端 extras 含本机写的那份 → 减掉后再当 base，避免叠加
+        S.baseExtras = subtractExtras(Array.isArray(t2.extras) ? t2.extras : [], S.syncedExtras);
         S.table = Object.assign({}, S.table, {
           status: t2.status || S.table.status,
           sessionStart: Number(t2.sessionStart) || 0,
@@ -1336,10 +1349,10 @@
           extras: Array.isArray(t2.extras) ? t2.extras : S.table.extras
         });
         if (S.step === "open" && (S.table.sessionStart || S.table.endedAt)) S.step = "bill";
-        render();
+        if (["open", "bill", "goods"].indexOf(S.step) >= 0) render();
       }
     }).catch(function () {});
-  }, 10000);
+  }, 5000);
   S.step = "load"; render();
   loadData();
 })();
