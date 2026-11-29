@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🀄 选择桌台 · 天胡麻将馆</title>
+<style>
+  :root {
+    --green: #1d7a4f; --green-dark: #145a3a; --green-soft: #e8f3ee;
+    --bg: #f4f6f5; --card: #fff; --ink: #1f2933; --muted: #6b7280;
+    --line: #e5e7eb; --amber: #b45309;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.6; min-height: 100vh;
+  }
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+  header {
+    position: relative; overflow: hidden;
+    background: linear-gradient(140deg, #1f8a5a 0%, #14614a 55%, #0c3a27 100%);
+    color: #fff; padding: 24px 18px 20px;
+  }
+  header::before {
+    content: ""; position: absolute; right: -70px; top: -80px; width: 230px; height: 230px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.18), transparent 70%);
+  }
+  header::after {
+    content: ""; position: absolute; left: -50px; bottom: -100px; width: 200px; height: 200px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(52,211,153,.22), transparent 70%);
+  }
+  header .shop { font-size: 11.5px; letter-spacing: .2em; opacity: .72; font-weight: 700; }
+  header h1 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; margin-top: 3px; position: relative; }
+  header p { font-size: 12px; opacity: .84; margin-top: 3px; position: relative; }
+  main { flex: 1; padding: 14px 14px 40px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .t-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px;
+    font-family: inherit; text-align: left; cursor: pointer; transition: .12s;
+    display: flex; flex-direction: column; gap: 2px; box-shadow: 0 2px 12px rgba(15,23,42,.05);
+  }
+  .t-card:active { transform: scale(.98); }
+  .t-card b { font-size: 17px; letter-spacing: -.01em; }
+  .t-card span { font-size: 12px; color: var(--muted); }
+  .t-card em {
+    font-style: normal; font-size: 12px; font-weight: 800; margin-top: 10px;
+    border-radius: 10px; padding: 9px 8px; text-align: center;
+  }
+  .t-card em.idle { background: var(--green-soft); color: var(--green-dark); }
+  .t-card em.run { background: #dcfce7; color: #166534; }
+  .t-card em.ended { background: #ffedd5; color: #9a3412; }
+  .t-card.on { border-color: #b9dcc9; box-shadow: 0 0 0 2px rgba(29,122,79,.12); }
+  .hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: 16px; line-height: 1.8; }
+  .err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 14px; padding: 14px; font-size: 13px; line-height: 1.8; }
+  .center { text-align: center; padding: 60px 16px; }
+  .spinner {
+    width: 34px; height: 34px; border-radius: 50%; border: 3px solid #e5e7eb; border-top-color: var(--green);
+    margin: 0 auto 12px; animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="shop">天胡麻将馆</div>
+    <h1 id="title">选择桌台</h1>
+    <p id="sub">选一张桌，开台或结账</p>
+  </header>
+  <main id="screen">
+    <div class="center"><div class="spinner"></div><b>加载中…</b></div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var TABLE_COUNT = 6;
+  var ONLINE = location.protocol === "http:" || location.protocol === "https:";
+  var DB = "https://tianhu-fd795-default-rtdb.asia-southeast1.firebasedatabase.app";
+  var SHOP = "shops/tianhu-3ib4hdz526dyjp";
+  var S = { tables: {}, err: "" };
+
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  function rowsArr(rows) {
+    if (!rows) return [];
+    return Array.isArray(rows) ? rows : Object.keys(rows).map(function (k) { return rows[k]; });
+  }
+  function fbGet(node) {
+    return fetch(DB + "/" + SHOP + "/" + node + ".json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+  function parseTables(rows) {
+    var out = {};
+    rowsArr(rows).forEach(function (r) {
+      if (!r || !Number(r.no)) return;
+      var no = Number(r.no);
+      out[no] = {
+        no: no, name: r.name || (no + " 号桌"),
+        status: r.status || "idle",
+        mahjongType: String(r.mahjongType || "108"),
+        sessionStart: Number(r.sessionStart) || 0,
+        endedAt: Number(r.endedAt) || 0
+      };
+    });
+    return out;
+  }
+  function localTables() {
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem("mahjong_timer_v4") || "{}") || {}; } catch (e) {}
+    var out = {};
+    for (var i = 1; i <= TABLE_COUNT; i++) {
+      var t = (st.tables || {})[String(i)] || {};
+      out[i] = {
+        no: i, name: t.name || (i + " 号桌"),
+        status: t.status || "idle",
+        mahjongType: String(t.mahjongType || "108"),
+        sessionStart: Number(t.sessionStart) || 0,
+        endedAt: Number(t.endedAt) || 0
+      };
+    }
+    try {
+      var dt = JSON.parse(localStorage.getItem("mj_demo_table") || "null");
+      if (dt && Number(dt.tableNo)) {
+        var no = Number(dt.tableNo);
+        out[no] = {
+          no: no, name: dt.tableName || (no + " 号桌"),
+          status: dt.status || "idle",
+          mahjongType: String(dt.mahjongType || "108"),
+          sessionStart: Number(dt.sessionStart) || 0,
+          endedAt: Number(dt.endedAt) || 0
+        };
+      }
+    } catch (e) {}
+    return out;
+  }
+  function stateText(t) {
+    if (t.status === "running") return { txt: "计时中 · 去结账", cls: "run" };
+    if (t.status === "ended") return { txt: "待结算 · 去结账", cls: "ended" };
+    return { txt: "空闲 · 开始计时", cls: "idle" };
+  }
+  function render() {
+    var screen = $("#screen");
+    if (S.err) {
+      screen.innerHTML = '<div class="err">' + esc(S.err) + '<br><button class="btn" style="margin-top:12px;background:var(--green);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:800;font-family:inherit;" onclick="location.reload()">重试</button></div>';
+      return;
+    }
+    var keys = Object.keys(S.tables).sort(function (a, b) { return Number(a) - Number(b); });
+    if (!keys.length) {
+      screen.innerHTML = '<div class="center"><b>还没有桌台数据</b><p class="hint">请稍后刷新，或扫桌上贴的二维码</p></div>';
+      return;
+    }
+    screen.innerHTML = '<div class="grid">' + keys.map(function (k) {
+      var t = S.tables[k];
+      var st = stateText(t);
+      return '<button class="t-card" data-no="' + t.no + '">' +
+        '<b>' + esc(t.name || (t.no + " 号桌")) + '</b>' +
+        '<span>' + esc(String(t.mahjongType || "108")) + ' 张</span>' +
+        '<em class="' + st.cls + '">' + st.txt + '</em>' +
+        '</button>';
+    }).join("") + '</div>' +
+    '<div class="hint">点一张桌，进入那桌的自助结账页<br>也可以直接扫桌上贴的二维码</div>';
+  }
+
+  function load() {
+    S.err = "";
+    if (!ONLINE) {
+      S.tables = localTables();
+      render();
+      return;
+    }
+    fbGet("tableStates").then(function (rows) {
+      S.tables = parseTables(rows);
+      render();
+    }).catch(function (e) {
+      S.err = "加载失败：" + (e && e.message ? e.message : e) + "（检查网络后重试）";
+      render();
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var card = e.target.closest ? e.target.closest(".t-card") : null;
+    if (!card) return;
+    var no = card.getAttribute("data-no");
+    location.href = "guest-checkout.html?t=" + encodeURIComponent(no);
+  });
+
+  // 主系统改了桌台（另一个标签页 / 云端）→ 选桌页跟着更新
+  try {
+    window.addEventListener("storage", function (e) {
+      if (e && (e.key === "mahjong_timer_v4" || e.key === "mj_demo_table")) {
+        S.tables = localTables();
+        render();
+      }
+    });
+  } catch (e) {}
+  setInterval(load, ONLINE ? 15000 : 5000);
+
+  load();
+})();
+</script>
+</body>
+</html>
