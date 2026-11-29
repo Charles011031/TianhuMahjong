@@ -175,6 +175,62 @@
   }
   .toast.on { opacity: 1; }
   .foot-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 12px; line-height: 1.7; }
+
+  /* ---------- 桌台概况 ---------- */
+  .ov { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 10px; box-shadow: 0 2px 12px rgba(15,23,42,.05); }
+  .ov-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 800; margin-bottom: 8px; }
+  .ov-h span { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .ov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .ov-cell { background: #f8faf9; border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 1px; }
+  .ov-cell b { font-size: 13px; color: var(--ink); }
+  .ov-cell span { color: var(--muted); font-size: 11.5px; }
+  .ov-cell em { font-style: normal; font-size: 10.5px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .ov-cell.on { background: #e8f3ee; border-color: #b9dcc9; box-shadow: 0 0 0 2px rgba(29,122,79,.10); }
+  .ov-cell.on b { color: var(--green-dark); }
+  .ov-cell .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .ov-cell .dot.run { background: #22c55e; }
+  .ov-cell .dot.end { background: #f59e0b; }
+  .ov-cell .dot.idle { background: #c8ced6; }
+
+  /* ---------- 整体美化 ---------- */
+  header {
+    position: relative; overflow: hidden;
+    background: linear-gradient(140deg, #1f8a5a 0%, #14614a 55%, #0c3a27 100%);
+    padding: 20px 18px 18px;
+  }
+  header::before {
+    content: ""; position: absolute; right: -70px; top: -80px; width: 230px; height: 230px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.18), transparent 70%);
+  }
+  header::after {
+    content: ""; position: absolute; left: -50px; bottom: -100px; width: 200px; height: 200px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(52,211,153,.22), transparent 70%);
+  }
+  header .shop { font-size: 11.5px; letter-spacing: .2em; opacity: .72; font-weight: 700; }
+  header h1 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; margin-top: 3px; position: relative; }
+  header .sub { font-size: 11.5px; opacity: .8; margin-top: 3px; position: relative; }
+  .card { box-shadow: 0 2px 12px rgba(15,23,42,.05); border-radius: 16px; }
+  .live { box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+  .btn { background: linear-gradient(135deg, #22965f, #14614a); box-shadow: 0 8px 20px rgba(20,97,74,.22); border-radius: 14px; }
+  .btn.ghost { background: #fff; box-shadow: 0 2px 8px rgba(15,23,42,.05); }
+  .member { box-shadow: 0 10px 30px rgba(6,47,30,.3); }
+
+  .open-big {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; border: none; border-radius: 20px; padding: 28px 16px;
+    background: linear-gradient(140deg, #22965f, #14614a);
+    color: #fff; font-family: inherit; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(20,97,74,.28); transition: .12s;
+    margin: 4px 0 12px;
+  }
+  .open-big:active { transform: scale(.985); }
+  .open-big .open-ic {
+    width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.18);
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+  }
+  .open-big .open-t { font-size: 21px; font-weight: 800; letter-spacing: .02em; }
+  .open-big .open-s { font-size: 12px; opacity: .85; text-align: center; line-height: 1.6; }
+  .open-info { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -222,6 +278,7 @@
     rate: 16, fx: 4.45, feeRate: 1.2,
     tableNo: tableNo, tableName: (tableNo ? tableNo + " 号桌" : ""),
     table: null,
+    tables: {},
     goods: [], members: [],
     cart: {},
     stopTs: 0,
@@ -286,6 +343,21 @@
       if (Number(arr[i].no) === S.tableNo) return arr[i];
     }
     return null;
+  }
+  function parseTables(rows) {
+    var out = {};
+    rowsArr(rows).forEach(function (r) {
+      if (!r || !Number(r.no)) return;
+      var no = Number(r.no);
+      out[no] = {
+        no: no, name: r.name || (no + " 号桌"),
+        status: r.status || "idle",
+        mahjongType: String(r.mahjongType || "108"),
+        sessionStart: Number(r.sessionStart) || 0,
+        endedAt: Number(r.endedAt) || 0
+      };
+    });
+    return out;
   }
   function parseGoods(rows) {
     var arr = rows ? (Array.isArray(rows) ? rows : Object.keys(rows).map(function (k) { return rows[k]; })) : [];
@@ -418,6 +490,33 @@
     return "";
   }
 
+  function readLocalTables() {
+    var st = localState();
+    var out = {};
+    for (var i = 1; i <= 6; i++) {
+      var t = (st.tables || {})[String(i)] || {};
+      out[i] = {
+        no: i, name: t.name || (i + " 号桌"),
+        status: t.status || "idle",
+        mahjongType: String(t.mahjongType || "108"),
+        sessionStart: Number(t.sessionStart) || 0,
+        endedAt: Number(t.endedAt) || 0
+      };
+    }
+    // 当前桌以本机演示/主系统状态为准
+    var lt = tableFromLocal(localTable());
+    if (lt) {
+      out[S.tableNo] = {
+        no: S.tableNo, name: lt.name || (S.tableNo + " 号桌"),
+        status: lt.status || "idle",
+        mahjongType: String(lt.mahjongType || "108"),
+        sessionStart: Number(lt.sessionStart) || 0,
+        endedAt: Number(lt.endedAt) || 0
+      };
+    }
+    return out;
+  }
+
   function loadData() {
     if (DEMO) {
       S.rate = 16; S.fx = 4.72; S.feeRate = 1.2;
@@ -427,6 +526,7 @@
       var mg0 = localGoods(), mm0 = localMembers();
       S.goods = mg0.length ? mg0 : DEFAULT_GOODS.slice();
       S.members = mm0.length ? mm0 : DEFAULT_MEMBERS.slice();
+      S.tables = readLocalTables();
       var lt = tableFromLocal(localTable());
       if (lt) {
         S.table = lt;
@@ -451,6 +551,7 @@
         S.table = t;
         S.baseExtras = subtractExtras(Array.isArray(t.extras) ? t.extras : [], readSyncedExtras());
         S.tableName = t.name || (S.tableNo + " 号桌");
+        S.tables = parseTables(res[1]);
         S.goods = parseGoods(res[2]);
         S.members = parseMembers(res[3]);
         S.step = needOpen() ? "open" : "bill";
@@ -561,6 +662,25 @@
     return rows || '<div class="row muted"><span>零食饮料</span><span>还没加</span></div>';
   }
 
+  /* ---------- 桌台概况（6 张桌的麻将张数） ---------- */
+  function overviewHtml() {
+    var keys = Object.keys(S.tables || {}).sort(function (a, b) { return Number(a) - Number(b); });
+    if (!keys.length) return "";
+    var cur = String(S.tableNo);
+    var cells = keys.map(function (k) {
+      var t = S.tables[k];
+      var cls = "ov-cell" + (k === cur ? " on" : "");
+      var st = t.status === "running" ? '<i class="dot run"></i>计时中'
+        : (t.status === "ended" ? '<i class="dot end"></i>待结算' : '<i class="dot idle"></i>空闲');
+      return '<div class="' + cls + '">' +
+        '<b>' + esc(t.name || (k + " 号桌")) + '</b>' +
+        '<span>' + esc(String(t.mahjongType || "—")) + ' 张</span>' +
+        '<em>' + st + '</em></div>';
+    }).join("");
+    return '<div class="ov"><div class="ov-h">🀄 桌台现状<span>按麻将张数看</span></div>' +
+      '<div class="ov-grid">' + cells + '</div></div>';
+  }
+
   /* ---------- 渲染 ---------- */
   function render() {
     $("#shopName").textContent = "天胡麻将馆";
@@ -578,9 +698,18 @@
       html = '<div class="center"><div class="check warn-check">!</div><b>打不开</b><p>' + esc(S.err) + '</p>' +
         '<button class="btn" data-act="reload">重试</button></div>';
     } else if (step === "open") {
-      html = '<div class="live">🀄 这张桌还没开台</div>' +
-        '<div class="hint" style="margin:0 0 12px;">点一下开始计时；开台后系统那边会显示开始时间。</div>' +
-        '<button class="btn" data-act="openStart">▶ 现在开始计时</button>' +
+      var ot = (S.tables && S.tables[S.tableNo]) || {};
+      html = overviewHtml() +
+        '<button class="open-big" data-act="openStart">' +
+        '<span class="open-ic">▶</span>' +
+        '<span class="open-t">现在开始计时</span>' +
+        '<span class="open-s">' + esc(S.tableName || (S.tableNo + " 号桌")) + ' · ' + esc(String(ot.mahjongType || "108")) + ' 张 · 开台后系统那边会显示开始时间</span>' +
+        '</button>' +
+        '<div class="card open-info">' +
+        '<div class="row"><span>台费</span><b>' + money(S.rate) + ' / 小时</b></div>' +
+        '<div class="row"><span>计费方式</span><b>按分钟计，不足 1 分钟按 1 分钟</b></div>' +
+        '<div class="row"><span>结账方式</span><b>微信 / 支付宝 / 澳币转账 / 会员扣卡</b></div>' +
+        '</div>' +
         '<div class="hint" style="text-align:center;margin-top:10px;">开台是这一场的事，结账前都可以找店里改时间。</div>';
     } else if (step === "bill") {
       var ended = S.table && Number(S.table.endedAt) > 0;
@@ -1173,6 +1302,7 @@
       var mg2 = localGoods(), mm2 = localMembers();
       if (mm2.length) S.members = mm2;
       if (mg2.length) S.goods = mg2;
+      S.tables = readLocalTables();
       // 主系统开台 / 停表 → 客人页也跟着变（当前还在开台页就切到账单）
       var lt2 = tableFromLocal(localTable());
       if (lt2) {
@@ -1197,6 +1327,7 @@
       if (!t2) return;
       var same = Number(t2.sessionStart) === Number(S.table.sessionStart) &&
                  Number(t2.endedAt) === Number(S.table.endedAt) && t2.status === S.table.status;
+      S.tables = parseTables(rows);
       if (!same) {
         S.table = Object.assign({}, S.table, {
           status: t2.status || S.table.status,
