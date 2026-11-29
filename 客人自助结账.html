@@ -233,6 +233,13 @@
   .open-info { margin-top: 0; }
 
   .goods-title { font-size: 13px; font-weight: 800; color: var(--green-dark); margin: 12px 2px 6px; }
+
+  .cat-tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+  .cat-tab {
+    border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 8px 14px;
+    font-size: 13px; font-weight: 700; color: #374151; font-family: inherit; cursor: pointer;
+  }
+  .cat-tab.on { background: var(--green); color: #fff; border-color: var(--green); }
 </style>
 </head>
 <body>
@@ -285,7 +292,7 @@
     cart: {},
     stopTs: 0,
     mode: "", member: null, snackMode: "",
-    payAud: 0, payCh: "", receipt: "", syncedExtras: [],
+    payAud: 0, payCh: "", receipt: "", syncedExtras: [], goodsFilter: "all",
     busy: false,
     result: null
   };
@@ -745,6 +752,7 @@
     } else if (step === "goods") {
       // 售罄的不显示（已经勾了的保留，方便减掉）
       var gs = S.goods.filter(function (g) { return !(g.stock <= 0 && !(S.cart[g.id] || 0)); });
+      var filter = S.goodsFilter || "all";
       var snackList = gs.filter(function (g) { return catOf(g) === "snack"; });
       var drinkList = gs.filter(function (g) { return catOf(g) === "drink"; });
       var goodCard = function (g) {
@@ -757,10 +765,17 @@
           '<button data-act="add" data-id="' + esc(g.id) + '">＋</button>' +
           '</div></div>';
       };
+      var tabBtn = function (key, label) {
+        return '<button class="cat-tab' + (filter === key ? " on" : "") + '" data-act="goodsCat" data-cat="' + key + '">' + label + '</button>';
+      };
+      var listed;
+      if (filter === "snack") listed = snackList.map(goodCard).join("");
+      else if (filter === "drink") listed = drinkList.map(goodCard).join("");
+      else listed = (snackList.length ? '<div class="goods-title">🍿 零食</div><div class="goods">' + snackList.map(goodCard).join("") + '</div>' : "") +
+        (drinkList.length ? '<div class="goods-title">🥤 饮料</div><div class="goods">' + drinkList.map(goodCard).join("") + '</div>' : "");
       html = '<div class="hint" style="margin:0 0 10px;">拿了什么勾什么，勾上的会加进账单；售罄的不显示。</div>' +
-        (snackList.length ? '<div class="goods-title">🍿 零食</div><div class="goods">' + snackList.map(goodCard).join("") + '</div>' : "") +
-        (drinkList.length ? '<div class="goods-title">🥤 饮料</div><div class="goods">' + drinkList.map(goodCard).join("") + '</div>' : "") +
-        (!snackList.length && !drinkList.length ? '<div class="hint" style="margin:10px 0;">现在没有可卖的商品</div>' : "") +
+        '<div class="cat-tabs">' + tabBtn("all", "全部") + tabBtn("snack", "🍿 零食") + tabBtn("drink", "🥤 饮料") + '</div>' +
+        (listed || '<div class="hint" style="margin:10px 0;">这个分类现在没有可卖的商品</div>') +
         '<button class="btn" data-act="back">加入账单' + (cartTotal() ? "（" + money(cartTotal()) + "）" : "") + '</button>';
     } else if (step === "stopConfirm") {
       var st0 = Number(S.table && S.table.sessionStart) || Date.now();
@@ -1101,6 +1116,7 @@
     viewBill: function () { openBillView(); },
     closeBill: function () { closeBillView(); },
     backStep: function () { var p = prevStep(); if (p) { S.step = p; render(); } },
+    goodsCat: function (ds) { S.goodsFilter = ds.cat || "all"; render(); },
     paid: function () { doSubmit(); }
   };
 
