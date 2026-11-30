@@ -3216,7 +3216,7 @@
     </div>
     <!-- ★ 幸运转盘（临时活动）：顶部正中间，点开新标签页；奖项和概率全店共享 -->
     <div class="wheel-entry">
-      <a class="wheel-entry-btn" href="幸运转盘.html" target="_blank" rel="noopener" title="打开幸运转盘（临时活动 · 奖项和概率全店共享）">
+      <a class="wheel-entry-btn" id="wheelEntry" href="幸运转盘.html" target="_blank" rel="noopener" title="打开幸运转盘（临时活动 · 奖项和概率全店共享）">
         <span class="wheel-entry-ico" aria-hidden="true">🎰</span><span>抽奖</span>
       </a>
     </div>
@@ -6078,7 +6078,7 @@
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.62.1";
+  var APP_VER = "v3.62.2";
   var APP_DATE = "2026-11-30";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6090,6 +6090,11 @@
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.62.2", date: "2026-12-01", sum: "转盘链接带版本号，避免看到旧页面", items: [
+      "修复 系统「抽奖」按钮的链接加 `?v=当前版本`，发布后打开一定是新转盘页，不再被 GitHub Pages 的 10 分钟缓存卡在旧版",
+      "调整 转盘页加 no-cache 声明",
+      "测试 线上确认新链接、新按钮与输入框 16px"
+    ] },
     { ver: "v3.62.1", date: "2026-12-01", sum: "转盘加刷新和退回系统按钮，修复输入框缩放", items: [
       "新增 转盘页加「🔄 刷新页面」按钮，重新载入并读取云端最新奖项",
       "新增 转盘页加「✕ 关闭退回系统」按钮，能关标签页就关掉，关不掉就回到系统首页",
@@ -6159,11 +6164,6 @@
       "修复 待对账右侧的转账截图点击没反应：点击事件只匹配按钮，而截图是图片元素，改为匹配任意带 `data-gp` 的元素",
       "测试 本地验证点缩略图打开全屏大图、点遮罩关闭"
     ] },
-    { ver: "v3.61.3", date: "2026-11-30", sum: "修复二维码扫出来 404，改用英文文件名", items: [
-      "修复 桌码与总码扫码后显示 Page not found，原因是二维码内容误把整个网址做了百分号编码，调整为正常网址",
-      "调整 客人页与选桌页增加英文文件名 guest-checkout.html、select-table.html，中文文件名保留兼容",
-      "调整 6 张桌码与总码重新生成并指向英文文件名"
-    ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
 
@@ -6206,6 +6206,9 @@
     if (el) el.textContent = APP_VER;
     var f = document.getElementById("footVer");
     if (f) f.textContent = APP_VER + " · " + APP_DATE;
+    // ★ 幸运转盘链接带上版本号：否则 GitHub Pages 的 10 分钟缓存会让人看到旧转盘页
+    var we = document.getElementById("wheelEntry");
+    if (we) we.href = "幸运转盘.html?v=" + encodeURIComponent(APP_VER);
   }
 
   // ---------- 📋 更新日志弹窗（点顶部 / 底部版本号打开） ----------
