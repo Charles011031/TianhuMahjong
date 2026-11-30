@@ -8,9 +8,10 @@
 #edit{display:block;width:auto;margin:16px auto 0;padding:7px 12px;background:transparent;color:#efce86;font-size:15px;text-decoration:underline}
 dialog{width:min(90vw,400px);border:1px solid #eac780;border-radius:20px;background:#123d32;color:#fff4d6;padding:22px;text-align:left}
 dialog::backdrop{background:#0009}dialog h2{margin:0}dialog p{margin:8px 0 14px}form label{display:grid;grid-template-columns:3em 1fr;align-items:center;margin-bottom:8px;gap:8px}
-input{width:100%;min-width:0;padding:8px;border:1px solid #eac780;border-radius:8px;background:#fff5dc;color:#33220e;font:inherit}.actions{display:flex;gap:8px;margin-top:16px}.actions button{font-size:16px;padding:10px}.actions button:first-child{background:#e1d5b8}
+input{width:100%;min-width:0;padding:8px;border:1px solid #eac780;border-radius:8px;background:#fff5dc;color:#33220e;font:inherit;font-size:16px}.actions{display:flex;gap:8px;margin-top:16px}.actions button{font-size:16px;padding:10px}.actions button:first-child{background:#e1d5b8}
 .christmas{margin:24px auto 0;padding:15px 12px;border:1px solid #eac780;border-radius:15px;background:#783039}.christmas h2{margin:0;color:#ffdfa2;font-size:19px}.christmas p{margin:5px 0 0}
 #editor{max-height:85vh;overflow:auto}#editor .prize-row{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:8px;margin-bottom:10px}#editor .prize-row label{display:block;margin:0;font-size:13px}#editor .prize-row input{margin-top:4px}#draw-dialog{text-align:center}#draw-prize{font-size:26px;font-weight:800;color:#ffdfa2}#save-status{color:#ffdfa2}
+.page-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}.page-actions button{width:auto;padding:9px 16px;font-size:15px;font-weight:700;background:transparent;color:#efce86;border:1px solid #eac780;border-radius:999px}.page-actions button:active{transform:scale(.97)}
 </style>
 <main>
 <div class="brand">天胡麻将馆 · ZETLAND</div>
@@ -21,6 +22,10 @@ input{width:100%;min-width:0;padding:8px;border:1px solid #eac780;border-radius:
 <p id="result" role="status">如果按钮无法点击，请在支持网页脚本的浏览器中打开。</p>
 
 <button type="button" id="edit" disabled>编辑奖项</button>
+<div class="page-actions">
+  <button type="button" id="reloadBtn">🔄 刷新页面</button>
+  <button type="button" id="closeBtn">✕ 关闭退回系统</button>
+</div>
 <section class="christmas" aria-labelledby="christmas-title">
   <h2 id="christmas-title">圣诞活动</h2>
   <p><strong>充值按 1.5 倍到账</strong> · 活动持续两周</p>
@@ -261,6 +266,17 @@ button.addEventListener('click', () => {
     document.querySelector('#draw-prize').textContent = result.textContent;
     document.querySelector('#draw-dialog').showModal();
   }, reducedMotion ? 0 : 3600);
+});
+
+// 刷新页面（重新读云端奖项）/ 关闭退回系统
+document.querySelector('#reloadBtn').addEventListener('click', function () { location.reload(); });
+document.querySelector('#closeBtn').addEventListener('click', function () {
+  try { window.close(); } catch (e) {}
+  setTimeout(function () {
+    if (window.closed) return;
+    if (window.top !== window.self) return;   // 预览用的 iframe 里不跳转
+    location.href = (location.protocol === 'file:') ? 'mahjong-timer.html' : 'index.html';
+  }, 300);
 });
 button.disabled = false;
 edit.disabled = false;
