@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天胡麻将馆 · 幸运转盘</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff4d6;background:radial-gradient(ellipse at 50% 30%,#205544,#092a23 70%);font:16px system-ui,sans-serif;min-height:100vh;text-align:center}main{max-width:480px;margin:auto;padding:34px 20px}.brand{letter-spacing:.23em;color:#efce86}h1{font-family:serif;font-size:clamp(38px,10vw,58px);margin:10px 0 4px}p{line-height:1.6}.intro,small{color:#e1d5b8}.frame{position:relative;width:min(100%,370px);margin:35px auto 24px;padding:9px;border-radius:50%;background:#eac780;box-shadow:0 10px 32px #0007}.pointer{position:absolute;z-index:2;top:-14px;left:50%;transform:translateX(-50%);width:32px;height:38px;background:#f8d892;clip-path:polygon(0 0,100% 0,50% 100%)}.disk{--spin-timing:3.6s cubic-bezier(.13,.75,.13,1);position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;transition:transform var(--spin-timing);background:conic-gradient(from -30deg,#fff0cb 0 60deg,#a4313a 60deg 120deg,#fff0cb 120deg 180deg,#a4313a 180deg 240deg,#fff0cb 240deg 300deg,#a4313a 300deg)}.label{position:absolute;width:27%;text-align:center;transform:translate(-50%,-50%) rotate(var(--label-rotation,0deg));transition:transform var(--spin-timing);font-size:clamp(12px,3.6vw,17px);font-weight:800;line-height:1.16;overflow-wrap:anywhere}.label:nth-child(odd){color:#563222}button:disabled{cursor:default}.hub{position:absolute;top:50%;left:50%;translate:-50% -50%;width:20%;aspect-ratio:1;border:4px solid #eac780;background:#12483a;color:#fff0cb;border-radius:50%;display:grid;place-items:center;font:bold clamp(22px,7vw,34px) serif}button{width:min(100%,300px);padding:14px;border:0;border-radius:14px;background:#f1ce83;color:#33220e;font:800 20px system-ui;cursor:pointer}button:disabled{opacity:.7;cursor:wait}button:focus-visible{outline:3px solid white;outline-offset:4px}#result{min-height:1.6em;font-weight:700;margin:12px 0 3px}@media(prefers-reduced-motion:reduce){.disk,.label{transition:none}}
+#edit{display:block;width:auto;margin:16px auto 0;padding:7px 12px;background:transparent;color:#efce86;font-size:15px;text-decoration:underline}
+dialog{width:min(90vw,400px);border:1px solid #eac780;border-radius:20px;background:#123d32;color:#fff4d6;padding:22px;text-align:left}
+dialog::backdrop{background:#0009}dialog h2{margin:0}dialog p{margin:8px 0 14px}form label{display:grid;grid-template-columns:3em 1fr;align-items:center;margin-bottom:8px;gap:8px}
+input{width:100%;min-width:0;padding:8px;border:1px solid #eac780;border-radius:8px;background:#fff5dc;color:#33220e;font:inherit}.actions{display:flex;gap:8px;margin-top:16px}.actions button{font-size:16px;padding:10px}.actions button:first-child{background:#e1d5b8}
+.christmas{margin:24px auto 0;padding:15px 12px;border:1px solid #eac780;border-radius:15px;background:#783039}.christmas h2{margin:0;color:#ffdfa2;font-size:19px}.christmas p{margin:5px 0 0}
+#editor{max-height:85vh;overflow:auto}#editor .prize-row{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:8px;margin-bottom:10px}#editor .prize-row label{display:block;margin:0;font-size:13px}#editor .prize-row input{margin-top:4px}#draw-dialog{text-align:center}#draw-prize{font-size:26px;font-weight:800;color:#ffdfa2}#save-status{color:#ffdfa2}
+</style>
+<main>
+<div class="brand">天胡麻将馆 · ZETLAND</div>
+<h1>幸运转盘</h1>
+<p class="intro">点一下，试试今天的手气。</p>
+<div class="frame" aria-hidden="true"><div class="pointer"></div><div class="disk"><div class="label" style="left:50%;top:19%">送4瓶饮料</div><div class="label" style="left:77%;top:34.5%">免一个小时台费</div><div class="label" style="left:77%;top:65.5%">台费8.8折券</div><div class="label" style="left:50%;top:81%">小礼品</div><div class="label" style="left:23%;top:65.5%">台费6.6折券</div><div class="label" style="left:23%;top:34.5%">任选两份零食</div></div><div class="hub">胡</div></div>
+<button type="button" id="spin" disabled>开始抽奖</button>
+<p id="result" role="status">如果按钮无法点击，请在支持网页脚本的浏览器中打开。</p>
+
+<button type="button" id="edit" disabled>编辑奖项</button>
+<section class="christmas" aria-labelledby="christmas-title">
+  <h2 id="christmas-title">圣诞活动</h2>
+  <p><strong>充值按 1.5 倍到账</strong> · 活动持续两周</p>
+</section>
+</main>
+<dialog id="editor" aria-labelledby="editor-title">
+  <h2 id="editor-title">编辑奖项</h2>
+  <p>每格最多 16 个字符。概率全部留空时六格等概率。自定义时请填满六格，合计 100%。奖项保存在系统云端，所有设备共用（没网时先存本机，联网后自动补传）。</p>
+  <form id="prize-form">
+    <div id="fields"></div>
+    <p id="save-status" role="status" hidden></p>
+    <div class="actions"><button type="button" id="cancel">取消</button><button type="submit">保存奖项</button></div>
+  </form>
+</dialog>
+<dialog id="draw-dialog" aria-labelledby="draw-title" aria-describedby="draw-prize">
+  <h2 id="draw-title">抽奖结果</h2>
+  <p id="draw-prize"></p>
+  <form method="dialog"><button type="submit" autofocus>确定</button></form>
+</dialog>
+<script>
+const defaultPrizes = ["送4瓶饮料","免一个小时台费","台费8.8折券","小礼品","台费6.6折券","任选两份零食"];
+const storageKey = 'tianhu-wheel-prizes-v2';
+let prizes = defaultPrizes.slice();
+let probabilities = null;
+function validProbabilities(values) {
+  return Array.isArray(values) && values.length === defaultPrizes.length &&
+    values.every(value => Number.isFinite(value) && value >= 0 && value <= 100) &&
+    values.reduce((sum, value) => sum + Math.round(value * 100), 0) === 10000;
+}
+function pickPrize(random) {
+  if (!probabilities) return Math.floor(random * prizes.length);
+  const ticket = Math.floor(random * 10000);
+  let cumulative = 0;
+  return probabilities.findIndex(value => {
+    cumulative += Math.round(value * 100);
+    return ticket < cumulative;
+  });
+}
+function parseWheelSettings(settings) {
+  if (!settings || typeof settings !== "object") return null;
+  const saved = Array.isArray(settings) ? settings : settings.prizes;
+  const probs = validProbabilities(settings.probabilities) ? settings.probabilities : null;
+  if (Array.isArray(saved) && saved.length === 6 &&
+      saved.every(item => typeof item === 'string' && item.trim() && item.length <= 16)) {
+    return { prizes: saved, probabilities: probs };
+  }
+  return null;
+}
+let localSettings = null;
+try {
+  const settings = JSON.parse(localStorage.getItem(storageKey));
+  localSettings = settings;
+  const saved = Array.isArray(settings) ? settings : settings?.prizes;
+  if (validProbabilities(settings?.probabilities)) probabilities = settings.probabilities;
+  if (Array.isArray(saved) && saved.length === 6 &&
+      saved.every(item => typeof item === 'string' && item.trim() && item.length <= 16)) {
+    prizes = saved;
+  }
+} catch {
+  // The wheel remains usable when browser storage is unavailable.
+}
+const disk = document.querySelector('.disk');
+const button = document.querySelector('#spin');
+const result = document.querySelector('#result');
+const slice = 360 / prizes.length;
+let rotation = 0;
+const labels = disk.querySelectorAll('.label');
+function renderPrizes() {
+  labels.forEach((label, index) => { label.textContent = prizes[index]; });
+}
+renderPrizes();
+
+// ===== 云端共享：奖项和概率存在系统 Firebase 的「幸运转盘奖项」设置里 =====
+// 所有设备打开这一页都先读云端、编辑保存也写回云端，全店看到同一套。
+// 地址和路径与 工具/firebase配置.json 一致（数据路径密钥变了要两处一起改）。
+const CLOUD_DB = "https://tianhu-fd795-default-rtdb.asia-southeast1.firebasedatabase.app";
+const CLOUD_PATH = "tianhu-3ib4hdz526dyjp";
+const CLOUD_NODE = "settings/set_wheel";
+const CLOUD_LABEL = "幸运转盘奖项";
+const PENDING_KEY = "tianhu-wheel-pending-sync";
+let cloudBusy = false;
+
+function cloudUrl() {
+  return CLOUD_DB + "/shops/" + CLOUD_PATH + "/" + CLOUD_NODE + ".json";
+}
+function currentPayload() { return { prizes: prizes, probabilities: probabilities }; }
+function saveLocalSettings() {
+  try { localStorage.setItem(storageKey, JSON.stringify(currentPayload())); } catch (e) {}
+}
+function cloudGet() {
+  return fetch(cloudUrl() + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  });
+}
+function cloudPut(payload) {
+  return fetch(cloudUrl(), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: "set_wheel", key: CLOUD_LABEL, value: JSON.stringify(payload) })
+  }).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return true;
+  });
+}
+function applyCloud(settings) {
+  const parsed = parseWheelSettings(settings);
+  if (!parsed) return false;
+  if (JSON.stringify(currentPayload()) === JSON.stringify(parsed)) return false;
+  prizes = parsed.prizes;
+  probabilities = parsed.probabilities;
+  renderPrizes();
+  saveLocalSettings();
+  return true;
+}
+function pendingSync() {
+  try { return localStorage.getItem(PENDING_KEY) === "1"; } catch (e) { return false; }
+}
+function clearPending() {
+  try { localStorage.removeItem(PENDING_KEY); } catch (e) {}
+}
+function syncFromCloud() {
+  if (cloudBusy || button.disabled) return;      // 正在转就等下一轮，别中途换掉扇区
+  cloudBusy = true;
+  cloudGet().then(function (row) {
+    if (pendingSync()) {
+      // 本机有没传上去的改动 → 先补传本机，别被云端盖掉
+      return cloudPut(currentPayload()).then(clearPending);
+    }
+    if (!row || row.value == null) {
+      // 云端还没有这条设置：把本机存过的一套传上去，让其它设备马上一致
+      if (localSettings && parseWheelSettings(localSettings)) return cloudPut(currentPayload());
+      return null;
+    }
+    let settings = null;
+    try { settings = JSON.parse(row.value); } catch (e) {}
+    if (applyCloud(settings) && !editor.open) result.textContent = '奖项已从云端更新';
+    return null;
+  }).catch(function () {
+    // 云端没连上：不影响抽奖，本机照常用（编辑保存时会提示）
+  }).then(function () { cloudBusy = false; });
+}
+setTimeout(syncFromCloud, 0);
+setInterval(function () {
+  if (document.visibilityState === "visible" && !editor.open) syncFromCloud();
+}, 20000);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") syncFromCloud();
+});
+window.addEventListener("focus", syncFromCloud);
+
+const edit = document.querySelector('#edit');
+const editor = document.querySelector('#editor');
+const form = document.querySelector('#prize-form');
+const fields = document.querySelector('#fields');
+const saveStatus = document.querySelector('#save-status');
+const inputs = defaultPrizes.map((_, index) => {
+  const label = document.createElement('label');
+  label.textContent = '第 ' + (index + 1) + ' 格';
+  const input = document.createElement('input');
+  input.required = true;
+  input.maxLength = 16;
+  input.pattern = '.*\\S.*';
+  input.title = '请输入奖项内容';
+  label.append(input);
+  const row = document.createElement('div');
+  row.className = 'prize-row';
+  const chanceLabel = document.createElement('label');
+  chanceLabel.textContent = '概率 %';
+  const chance = document.createElement('input');
+  chance.type = 'number';
+  chance.min = 0;
+  chance.max = 100;
+  chance.step = 0.01;
+  chance.setAttribute('aria-label', '第 ' + (index + 1) + ' 格中奖概率（百分比）');
+  chanceLabel.append(chance);
+  row.append(label, chanceLabel);
+  fields.append(row);
+  return { input, chance };
+});
+edit.addEventListener('click', () => {
+  inputs.forEach(({ input, chance }, index) => {
+    input.value = prizes[index];
+    chance.value = probabilities ? probabilities[index] : '';
+  });
+  saveStatus.hidden = true;
+  editor.showModal();
+});
+document.querySelector('#cancel').addEventListener('click', () => editor.close());
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const custom = inputs.some(({ chance }) => chance.value !== '');
+  const values = custom ? inputs.map(({ chance }) => chance.valueAsNumber) : null;
+  if (custom && !validProbabilities(values)) {
+    saveStatus.textContent = '请填写全部六格的概率，合计须为 100%。';
+    saveStatus.hidden = false;
+    return;
+  }
+  probabilities = values;
+  prizes = inputs.map(({ input }) => input.value.trim());
+  renderPrizes();
+  const payload = currentPayload();
+  let stored = true;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(payload));
+  } catch {
+    stored = false;
+  }
+  clearPending();
+  cloudPut(payload).then(function () {
+    clearPending();
+    result.textContent = '奖项已保存，全店共享';
+  }).catch(function () {
+    if (stored) {
+      try { localStorage.setItem(PENDING_KEY, "1"); } catch (e) {}
+      result.textContent = '奖项已存在本机；云端没连上，联网后自动补传';
+    } else {
+      result.textContent = '奖项已更新（本机无法保存，云端也没连上）';
+    }
+  });
+  if (stored) result.textContent = '奖项已保存，正在同步云端…';
+  editor.close();
+});
+
+button.addEventListener('click', () => {
+  button.disabled = true; edit.disabled = true;
+  result.textContent = '转盘转动中…';
+  const index = pickPrize(Math.random());
+  const target = (360 - index * slice) % 360;
+  rotation += 1800 + (target - rotation % 360 + 360) % 360;
+  disk.style.transform = 'rotate(' + rotation + 'deg)';
+  disk.style.setProperty('--label-rotation', -rotation + 'deg');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => {
+    result.textContent = prizes[index] === '谢谢参与' ? '谢谢参与，下次好运！' : '恭喜抽中 ' + prizes[index];
+    button.disabled = false; edit.disabled = false;
+    button.textContent = '再转一次';
+    document.querySelector('#draw-prize').textContent = result.textContent;
+    document.querySelector('#draw-dialog').showModal();
+  }, reducedMotion ? 0 : 3600);
+});
+button.disabled = false;
+edit.disabled = false;
+result.textContent = '转盘准备好了';
+</script>
+</html>
+
