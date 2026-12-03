@@ -481,6 +481,13 @@
     padding-top: 4px; padding-bottom: 4px; border-bottom: 1px dashed #f0d9b5;
   }
   .rb-table tr.rb-fine-sub td.name { font-weight: 600; }
+  /* ★ v3.63.0：人民币账单「台费折扣」小字行（不重复计进合计） */
+  .rb-table tr.rb-disc-sub td {
+    background: #f0fdf4; color: #166534; font-size: 12.5px;
+    padding-top: 4px; padding-bottom: 4px; border-bottom: 1px dashed #bbf7d0;
+  }
+  .rb-table tr.rb-disc-sub td.name { font-weight: 600; }
+  body.dark .rb-table tr.rb-disc-sub td { background: #0f2417; color: #86efac; border-bottom-color: #14532d; }
   .fine-modal { width: min(92vw, 430px); text-align: left; }
   .fine-modal h3 { margin-bottom: 6px; }
   .fine-sub { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin-bottom: 14px; }
@@ -2359,6 +2366,17 @@
   .pay-pick.ch-ali.on { border-color: #1677FF; background: #1677FF; color: #fff; }
   .pay-pick.ch-wx:not(.on) { color: #07a04f; border-color: #a7e3c3; }
   .pay-pick.ch-ali:not(.on) { color: #1677FF; border-color: #a9c8ff; }
+  /* ★ v3.63.0：台费折扣块（结算弹窗） */
+  #sDiscountBox { margin-top: 10px; padding: 8px 10px; border: 1px solid #c7d9f0; border-radius: 10px; background: #f7faff; }
+  #sDiscountBox .disc-title { font-size: 13px; font-weight: 700; color: #1d4e89; }
+  #sDiscChips .disc-chip { padding: 6px 9px; min-height: 30px; }
+  #sDiscEditChips .disc-chip { padding: 6px 8px; min-height: 30px; }
+  #sDiscEditChips .disc-x { border-color: #fca5a5; color: #b91c1c; }
+  #sDiscInfo { color: var(--muted); }
+  #sDiscInfo b { color: var(--green-dark); }
+  body.dark #sDiscountBox { background: #182233; border-color: #33415a; }
+  body.dark #sDiscountBox .disc-title { color: #93c5fd !important; }
+  body.dark #sDiscEditChips .disc-x { border-color: #7f1d1d; color: #fca5a5; }
   .pm-k { font-size: 12px; color: var(--muted); }
   body.dark .pay-pick { background: var(--dk-sunken); color: #d1d5db; border-color: var(--c-ink-2); }
   body.dark .pay-pick.on { background: var(--green); color: #fff; border-color: var(--green); }
@@ -3982,6 +4000,29 @@
                  style="width:100px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;">
           <span style="font-size:12px;color:var(--muted);">算进【台费】：跟着台费一起 4 人分 ✓　会员余额也能抵 ✓</span>
         </div>
+        <!-- ★ v3.63.0：台费折扣（只打台费，罚款/零食不打折） -->
+        <div id="sDiscountBox">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="disc-title">🏷 台费折扣</span>
+            <span id="sDiscChips" style="display:flex;gap:6px;flex-wrap:wrap;"></span>
+            <input type="number" id="sDiscount" min="0" max="100" step="0.1" placeholder="8.8"
+                   style="width:84px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;text-align:right;font-weight:700;">
+            <span style="font-size:12px;color:var(--muted);">折（8.8 或 88 都行）</span>
+            <button type="button" class="btn-ghost sm" id="sDiscEditBtn">✎ 自定义</button>
+          </div>
+          <div class="hint" id="sDiscInfo" style="margin:6px 0 0;"></div>
+          <div id="sDiscEdit" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">常用折扣（点 ✕ 删除，快捷按钮只记在本机）</div>
+            <div id="sDiscEditChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <input type="number" id="sDiscAdd" min="0" max="100" step="0.1" placeholder="例如 8.8"
+                     style="width:104px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;">
+              <button type="button" class="btn-ghost sm" id="sDiscAddBtn">+ 添加</button>
+              <button type="button" class="btn-ghost sm" id="sDiscResetBtn">恢复默认</button>
+              <button type="button" class="btn-ghost sm" id="sDiscDoneBtn">完成</button>
+            </div>
+          </div>
+        </div>
       </div>
       <button type="button" class="btn-ghost sm" id="sDetailToggle" style="margin-top:4px;">▸ 账单明细 / 汇率</button>
       <div id="sDetailWrap" style="display:none;">
@@ -4814,6 +4855,8 @@
       currentTab: "tables", bizStart: "08:00", fxFetchedAt: 0,
       lastSyncOk: 0, stockLogs: [], autoPullOnOpen: false,
       rechargeTiers: [{ id: "t1", pay: 500, bonus: 100 }],
+      // ★ v3.63.0：结算弹窗里「台费折扣」的常用快捷按钮（本机保存，可自定义增删）
+      discountQuick: [95, 90, 88, 85, 80],
       localKeepMonths: 12,
       trash: [],                    // ★ v3.47.0（D）：最近删除（可恢复），只存本机          // 本机只保留最近多少个月的结算记录（0 = 永久保留）
       dayRate: 16, nightRate: 18, nightAt: "21:00", opLogs: [], showFeeDetail: true,
@@ -4882,6 +4925,8 @@
     patchRecordNums(s.snackMenu, ["price", "stock"]);
     patchRecordNums(s.vapes, ["stock"]);
     if (!Array.isArray(s.rechargeTiers)) s.rechargeTiers = [];
+    // ★ v3.63.0：折扣快捷按钮（老数据 / 云端拉回没有 → 用默认值）
+    if (!Array.isArray(s.discountQuick) || !s.discountQuick.length) s.discountQuick = [95, 90, 88, 85, 80];
     if (!Array.isArray(s.vapes)) s.vapes = [];
     if (!Array.isArray(s.vapeCart)) s.vapeCart = [];
     if (!Array.isArray(s.vapeHistory)) s.vapeHistory = [];
@@ -6078,8 +6123,8 @@
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.62.2";
-  var APP_DATE = "2026-11-30";
+  var APP_VER = "v3.63.0";
+  var APP_DATE = "2026-12-03";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
   // ============================================================
@@ -6090,6 +6135,14 @@
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.63.0", date: "2026-12-03", sum: "结账可打台费折扣，修会员扣款退不回与删除复活", items: [
+      "新增 结算弹窗加「台费折扣」，输入 8.8 或 88 都按 88% 算，快捷按钮默认 9.5 折至 8 折且可自定义增删，只打台费（本桌 + 合并桌），罚款、零食、上次未付不打折",
+      "新增 折扣实时显示原价、折后与优惠额，并贯穿应收合计、台费 4 人分、按人分账、会员可抵上限、人民币账单、结算记录与群文案",
+      "调整 结算记录同时存台费原价、折数与优惠额，编辑记录时回填折扣，改时间或单价按当时折扣重算",
+      "修复 编辑结算记录改会员扣款后旧扣款不退回：扣款流水带记录 id 精确匹配，老流水按扣后余额与桌名日期兜底，跨日结算也能找回",
+      "修复 会员明细删掉的扣款刷新后复活：扣款行还原删除标记，已删除流水不参与余额重算，推送时带删除后的当前余额",
+      "测试 新增 `case_settle_table_fee_discount` 界面用例，集成测试新增 3 个场景与 1 项静态检查"
+    ] },
     { ver: "v3.62.2", date: "2026-12-01", sum: "转盘链接带版本号，避免看到旧页面", items: [
       "修复 系统「抽奖」按钮的链接加 `?v=当前版本`，发布后打开一定是新转盘页，不再被 GitHub Pages 的 10 分钟缓存卡在旧版",
       "调整 转盘页加 no-cache 声明",
@@ -6159,10 +6212,6 @@
       "调整 云端 extras 回来时先减掉本机已写的那份再当基础，另一台设备勾的零食不会重复显示",
       "新增 检测到桌台已被别的设备或主系统结账时提示「这桌已经结过账了」并回到开台页",
       "测试 本机模拟多设备流程验证"
-    ] },
-    { ver: "v3.61.4", date: "2026-11-30", sum: "修复待对账截图点不开", items: [
-      "修复 待对账右侧的转账截图点击没反应：点击事件只匹配按钮，而截图是图片元素，改为匹配任意带 `data-gp` 的元素",
-      "测试 本地验证点缩略图打开全屏大图、点遮罩关闭"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -7371,6 +7420,10 @@
         var timeTxt = (start !== "—" && end !== "—") ? (start + "–" + end) : (start !== "—" ? start : end);
         var hours = (h.hours != null && h.hours !== "") ? (h.hours + "h") : "—";
         var tableFee = h.tableFee != null ? h.tableFee : h.total;
+        // ★ v3.63.0：这条记录的台费折扣（老记录没有 → 不打折）
+        var recDiscPct = Number(h.tableDiscountPct);
+        var recDiscOn = isFinite(recDiscPct) && recDiscPct > 0.5 && recDiscPct < 99.95;
+        var recDiscAmt = recDiscOn ? (Number(h.tableDiscountAmt) || 0) : 0;
         var other = Number(h.other) || 0;
         var grand = Number(h.grand != null ? h.grand : h.total) || 0;
 
@@ -7385,6 +7438,7 @@
           '<span class="rec-t2">' + esc(timeTxt) + " · " + esc(hours) + "</span>" +
           '<b class="rec-amt">' + fmtMoney(grand) + "</b></div>" +
           '<div class="rec-sub">台费 ' + fmtMoney(tableFee) +
+            (recDiscOn ? "（" + discountLabel(recDiscPct) + (recDiscAmt > 0.005 ? "，省 " + fmtMoney(recDiscAmt) : "") + "）" : "") +
             (Number(h.fine) > 0.005 ? " · 罚款 " + fmtMoney(Number(h.fine)) : "") +
             " · 零食 " + (other > 0.005 ? fmtMoney(other) : "—") +
             (showFee && Number(h.fee) > 0.005 ? " · 手续费 " + fmtMoney(Number(h.fee)) : "") + "</div>" +
@@ -7396,6 +7450,10 @@
           '<td style="font-weight:700;">' + esc((h.tableNo != null) ? h.tableNo : h.name) + "</td>" +
           '<td style="font-size:13px;color:var(--muted);">' + esc(hours) + "</td>" +
           '<td class="money">' + fmtMoney(tableFee) +
+            (recDiscOn
+              ? '<div class="cell-note" style="color:var(--green-dark);">' + discountLabel(recDiscPct) +
+                (recDiscAmt > 0.005 ? " 省 " + fmtMoney(recDiscAmt) : "") + "</div>"
+              : "") +
             (Number(h.fine) > 0.005
               ? '<div class="cell-note" style="color:#b45309;">含罚款 ' + fmtMoney(Number(h.fine)) + "</div>"
               : "") +
@@ -8206,6 +8264,114 @@
 
   function payLabel(v) { return v === "cash" ? "现金" : (v === "rmb" ? "人民币" : (v === "mixed" ? "混合支付" : "刷卡")); }
 
+  // ============================================================
+  //  ★ v3.63.0：结账台费折扣（活动打折台费）
+  //    · 只打【台费】（本桌 + 合并桌的纯台费）；罚款 / 零食饮料 / 上次未付都不打折
+  //    · settleDiscountPct 用百分比存：88 = 打 8.8 折 = 88%（100 = 不打折）
+  //    · 快捷按钮可自定义（本机保存，不影响别的设备）
+  // ============================================================
+  var settleDiscountPct = 100;
+  var DISCOUNT_QUICK_DEFAULT = [95, 90, 88, 85, 80];
+  function discountQuickList() {
+    var a = state.discountQuick;
+    if (!Array.isArray(a) || !a.length) return DISCOUNT_QUICK_DEFAULT.slice();
+    var out = [];
+    for (var i = 0; i < a.length; i++) {
+      var v = Number(a[i]);
+      if (v > 0.5 && v < 99.95 && out.indexOf(v) < 0) out.push(v);
+    }
+    return out.length ? out : DISCOUNT_QUICK_DEFAULT.slice();
+  }
+  function discountLabel(pct) {
+    pct = Number(pct);
+    if (!(pct > 0.5) || pct >= 99.95) return "不打折";
+    return String(Math.round(pct) / 10) + "折";
+  }
+  // 输入 8.8 或 88 都按 88% 算；0 / 空 = 不打折
+  function discountValueToPct(v) {
+    var n = Number(v);
+    if (isNaN(n) || n <= 0.5) return 100;
+    if (n <= 10) n = n * 10;
+    if (n > 100) n = 100;
+    return Math.round(n * 10) / 10;
+  }
+  function settleDiscountHasNone(pct) { return !(pct > 0.5) || pct >= 99.95; }
+  function renderDiscountChips() {
+    var box = document.getElementById("sDiscChips");
+    if (box) {
+      var h = '<button type="button" class="pay-pick disc-chip' + (settleDiscountHasNone(settleDiscountPct) ? " on" : "") +
+        '" data-disc="100">不打折</button>';
+      var list = discountQuickList();
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        h += '<button type="button" class="pay-pick disc-chip' + (Math.abs(p - settleDiscountPct) < 0.05 ? " on" : "") +
+          '" data-disc="' + p + '">' + discountLabel(p) + "</button>";
+      }
+      box.innerHTML = h;
+    }
+    var ed = document.getElementById("sDiscEditChips");
+    if (ed) {
+      var h2 = "", list2 = discountQuickList();
+      for (var j = 0; j < list2.length; j++) {
+        h2 += '<button type="button" class="pay-pick disc-chip disc-x" data-discdel="' + list2[j] + '" title="删掉这个快捷折扣">' +
+          discountLabel(list2[j]) + " ✕</button>";
+      }
+      if (!h2) h2 = '<span class="hint" style="margin:0;">还没有常用折扣，下面加一个</span>';
+      ed.innerHTML = h2;
+    }
+  }
+  function settleDiscountInputSet(pct) {
+    var inp = document.getElementById("sDiscount");
+    if (!inp) return;
+    inp.value = settleDiscountHasNone(pct) ? "" : String(Math.round(Number(pct) * 10) / 100);
+  }
+  function updateDiscountInfo(b) {
+    var el = document.getElementById("sDiscInfo");
+    if (!el) return;
+    if (!settleData) { el.innerHTML = ""; return; }
+    if (!b) b = settleBill();
+    var pct = b.discountPct;
+    if (settleDiscountHasNone(pct)) {
+      el.innerHTML = "不打折：台费 " + fmtMoney(b.rawTable) + "　<span style='color:var(--muted);'>罚款 / 零食不打折</span>";
+      return;
+    }
+    el.innerHTML = "打 <b>" + discountLabel(pct) + "</b>：台费 " + fmtMoney(b.rawTable) +
+      " → <b>" + fmtMoney(round2(b.rawTable - b.discountAmt)) + "</b>（省 " + fmtMoney(b.discountAmt) + "）" +
+      "　<span style='color:var(--muted);'>罚款 / 零食不打折</span>";
+  }
+  function setSettleDiscount(pct, fromInput) {
+    settleDiscountPct = discountValueToPct(pct);
+    if (!fromInput) settleDiscountInputSet(settleDiscountPct);
+    renderDiscountChips();
+    if (!settleData) { updateDiscountInfo(); return; }
+    refreshSettle();
+    // 按人分账模式下：台费份额也跟着折扣重算（不重画的话卡片上的应收还是折前的）
+    try {
+      if (spMode === "split") {
+        spRenderCurrent();
+        spBuildSplitParts();
+        renderPayRows("sParts", settleParts);
+        updateSettleTotals();
+      }
+    } catch (e) {}
+  }
+  function applyDiscountFromInput() {
+    var inp = document.getElementById("sDiscount");
+    if (!inp) return;
+    setSettleDiscount(inp.value, false);
+  }
+  function setDiscountQuick(list) {
+    var arr = [];
+    for (var i = 0; i < (list || []).length; i++) {
+      var v = Number(list[i]);
+      if (v > 0.5 && v < 99.95 && arr.indexOf(v) < 0) arr.push(v);
+    }
+    state.discountQuick = arr.length ? arr : DISCOUNT_QUICK_DEFAULT.slice();
+    save();
+    renderDiscountChips();
+  }
+
+
   function fillSettleSelects(curId) {
     var mg = document.getElementById("sMerge");
     var h2 = '<option value="">不合并</option>';
@@ -8246,7 +8412,12 @@
     billMode = "settle";
     editBillIdx = null;
     editBillRate = 0;
+    settleDiscountPct = 100;                 // ★ v3.63.0：每次打开都先不打折
     settleData = { id: id, startTs: startTs, endTs: endTs, shortChoice: "", shortTouched: false, _extras: null };
+    renderDiscountChips();
+    settleDiscountInputSet(100);
+    var discEdit = document.getElementById("sDiscEdit");
+    if (discEdit) discEdit.style.display = "none";
     document.getElementById("sTitle").textContent = t.name + " · 结算";
     var extraLine = "";
     var exSum = 0;
@@ -8339,6 +8510,7 @@
     settleOverlay.classList.remove("sp-advanced");
     settleData = null;
     settleParts = [];
+    settleDiscountPct = 100;
     billMode = "settle";
     editBillIdx = null;
     var del = document.getElementById("sEditDel");
@@ -8354,6 +8526,7 @@
     if (other < 0) other = 0;
     var mg = mergeInfo();
     var mgSum = mg ? mg.sum : 0;
+    var mgFee = mg ? round2(Number(mg.fee) || 0) : 0;   // 合并桌的【纯台费】（只有它参与打折）
     var tableFee = billFeeOf(ms);       // ★ v3.53.0：编辑模式按记录当时的单价
     // ★ 罚款：按【台费】算 ✗ 不是"其它费用"✓
     //   所以它会跟着台费一起被平分（「台费 4 人分」/ 按人分账 都自动带上 ✓）
@@ -8361,14 +8534,26 @@
     var fineEl = document.getElementById("sFine");
     var fine = fineEl ? (parseFloat(fineEl.value) || 0) : 0;
     if (fine < 0) fine = 0;
-    var tableAll = round2(tableFee + mgSum + fine);     // 台费总额（含合并桌 + 罚款）
+    // ★ v3.63.0：台费折扣 —— 只打纯台费（本桌 + 合并桌），罚款 / 零食 / 上次未付不打折
+    var pct = settleDiscountPct;
+    if (!(pct > 0.5)) pct = 100;
+    if (pct > 99.95) pct = 100;
+    var rawTable = round2(tableFee + mgFee);                    // 台费原价（可打折的部分）
+    var tableFeeDisc = round2(tableFee * pct / 100);            // 折后本桌台费
+    var mgFeeDisc = round2(mgFee * pct / 100);                  // 折后合并桌台费
+    var discountAmt = round2(rawTable - tableFeeDisc - mgFeeDisc);  // 优惠了多少钱
+    var mgRest = round2(mgSum - mgFee);                         // 合并桌里不打折的（零食/欠款/罚款）
+    var tableAll = round2(tableFeeDisc + mgFeeDisc + mgRest + fine);  // 台费总额（折后 + 合并 + 罚款）
     var full = round2(tableAll + other);                // 这一场的全额
     // 编辑历史记录时不再叠加「这张桌上次没付」（那笔钱属于现在的桌台状态，不是这条记录）
     var carry = (billMode === "edit") ? 0 : round2(Number(state.tables[settleData.id].carry) || 0);
     var total = round2(full + carry);                   // 本次一共要收（含上次未付）
 
     return {
-      ms: ms, other: other, mg: mg, mgSum: mgSum, tableFee: tableFee,
+      ms: ms, other: other, mg: mg,
+      mgSum: round2(mgFeeDisc + mgRest), mgSumRaw: mgSum, mgFee: mgFee, mgFeeDisc: mgFeeDisc,
+      tableFee: tableFeeDisc, tableFeeRaw: tableFee,
+      discountPct: pct, discountAmt: discountAmt, rawTable: rawTable,
       fine: fine,
       tableAll: tableAll, full: full, carry: carry, total: total,
       perTable: round2(tableAll / 4), perShare: round2(tableAll / 4),
@@ -8785,19 +8970,28 @@
     }
     var tableCap = settleTableCap(b);
     var memberOver = round2(memberSum - tableCap);
+    var discOn = !settleDiscountHasNone(b.discountPct);
 
     document.getElementById("sBreakdown").innerHTML =
-      "台费：<b>" + fmtMoney(b.tableFee) + "</b>" +
-      (b.mg ? ("　＋ 合并 " + esc(b.mg.table.name) + " <b>" + fmtMoney(b.mg.sum) + "</b>") : "") +
-      (b.fine > 0.005 ? ("　＋ ⚖️ 罚款 <b style='color:#b45309;'>" + fmtMoney(b.fine) + "</b>") : "") + "<br>" +
-      (b.fine > 0.005 ? ("台费合计（含罚款）：<b>" + fmtMoney(b.tableAll) + "</b><br>") : "") +
+      "台费" + (discOn ? "（原价）" : "") + "：<b>" + fmtMoney(b.rawTable) + "</b>" +
+      (b.mg ? ("　<span style='color:var(--muted);'>（本桌 " + fmtMoney(b.tableFeeRaw) + " ＋ 合并 " +
+        esc(b.mg.table.name) + " 台费 " + fmtMoney(b.mgFee) + "）</span>") : "") +
+      (discOn ? ("<br>🏷 打 <b>" + discountLabel(b.discountPct) + "</b>：优惠 <b style='color:#b45309;'>−" +
+        fmtMoney(b.discountAmt) + "</b>　折后台费 <b style='color:var(--green-dark);'>" +
+        fmtMoney(round2(b.rawTable - b.discountAmt)) + "</b>") : "") + "<br>" +
+      (b.fine > 0.005 ? ("＋ ⚖️ 罚款 <b style='color:#b45309;'>" + fmtMoney(b.fine) +
+        "</b>　<span style='color:var(--muted);'>（不打折）</span><br>") : "") +
+      (b.mg ? ("合并桌其它（零食/欠款）：<b>" + fmtMoney(round2(b.mgSumRaw - b.mgFee)) + "</b><br>") : "") +
+      "台费合计" + (b.fine > 0.005 ? "（含罚款）" : "") + "：<b>" + fmtMoney(b.tableAll) + "</b><br>" +
       "零食等其它：<b>" + fmtMoney(b.other) + "</b><br>" +
       "本场全额：<b>" + fmtMoney(b.full) + "</b>" +
       (b.carry > 0.005 ? ("<br>上次未付（本桌）：<b style='color:#b45309;'>+" + fmtMoney(b.carry) + "</b>　合计 <b>" + fmtMoney(b.total) + "</b>") : "") +
       (t.feeSum > 0 ? ("<br>刷卡手续费（" + state.feeRate + "%）：<b>" + fmtMoney(t.feeSum) + "</b>") : "");
+    updateDiscountInfo(b);
 
     document.getElementById("sRef").innerHTML =
-      "台费" + (b.fine > 0.005 ? "（含罚款）" : "") + " <b>" + fmtMoney(b.tableAll) +
+      "台费" + (b.fine > 0.005 ? "（含罚款）" : "") + (discOn ? "（已打" + discountLabel(b.discountPct) + "）" : "") +
+      " <b>" + fmtMoney(b.tableAll) +
       "</b> <span style='color:var(--muted);'>（按「按人分账」里的人数平分）</span>" +
       (b.carry > 0.005 ? "　＋ 上次未付 <b>" + fmtMoney(b.carry) + "</b>" : "") +
       "　<span style='color:var(--green-dark);'>（会员余额可抵）</span>" +
@@ -8980,6 +9174,73 @@
   // ★ 罚款一改就要整块重算 ✗ 否则"应收合计 / 账单明细"不会跟着变 ✗✓✓
   document.getElementById("sFine").addEventListener("input", refreshSettle);
   document.getElementById("sMerge").addEventListener("change", refreshSettle);
+  // ★ v3.63.0：台费折扣（快捷按钮 / 自填 / 常用折扣自定义）
+  (function () {
+    var sDisc = document.getElementById("sDiscount");
+    if (sDisc) {
+      // 打字时只更新金额，不重写输入框（否则打一个字就被改掉）
+      sDisc.addEventListener("input", function () { setSettleDiscount(this.value, true); });
+      sDisc.addEventListener("change", applyDiscountFromInput);
+      sDisc.addEventListener("keydown", function (e) {
+        if (e && e.key === "Enter") { try { e.preventDefault(); } catch (x) {} applyDiscountFromInput(); }
+      });
+    }
+    var box = document.getElementById("sDiscountBox");
+    if (!box) return;
+    box.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t) return;
+      var tid = t.id || "";
+      function attr(k) { return (t.getAttribute ? t.getAttribute(k) : null); }
+      if (tid === "sDiscEditBtn") {
+        var ed = document.getElementById("sDiscEdit");
+        var on = ed && ed.style.display === "none";
+        if (ed) ed.style.display = on ? "block" : "none";
+        t.textContent = on ? "▴ 收起自定义" : "✎ 自定义";
+        return;
+      }
+      var ddel = attr("data-discdel");
+      if (ddel != null && ddel !== "") {
+        var dv = Number(ddel);
+        var list = discountQuickList().filter(function (x) { return Math.abs(x - dv) > 0.05; });
+        setDiscountQuick(list);
+        return;
+      }
+      var dval = attr("data-disc");
+      if (dval != null && dval !== "") {
+        setSettleDiscount(Number(dval), false);
+        return;
+      }
+      if (tid === "sDiscAddBtn") {
+        var addInp = document.getElementById("sDiscAdd");
+        var pct = discountValueToPct(addInp ? addInp.value : "");
+        if (settleDiscountHasNone(pct)) {
+          try { toast("请填 0–10 的折数（8.8）或 0–100 的百分比（88）", "#b45309"); } catch (x) {}
+          return;
+        }
+        var cur = discountQuickList();
+        if (cur.some(function (x) { return Math.abs(x - pct) < 0.05; })) {
+          try { toast("这个折扣已经在里面了", "#b45309"); } catch (x) {}
+          return;
+        }
+        cur.push(pct);
+        cur.sort(function (a, b) { return b - a; });
+        setDiscountQuick(cur);
+        if (addInp) addInp.value = "";
+        return;
+      }
+      if (tid === "sDiscResetBtn") {
+        setDiscountQuick(DISCOUNT_QUICK_DEFAULT.slice());
+        return;
+      }
+      if (tid === "sDiscDoneBtn") {
+        var ed2 = document.getElementById("sDiscEdit");
+        var eb = document.getElementById("sDiscEditBtn");
+        if (ed2) ed2.style.display = "none";
+        if (eb) eb.textContent = "✎ 自定义";
+      }
+    });
+  })();
   function setSettleParts(parts) {
     settleParts = parts;
     renderPayRows("sParts", settleParts);
@@ -9157,7 +9418,11 @@
       start: fmtHM(settleData.startTs),
       end: fmtEndHM(settleData.endTs, settleData.startTs),
       hours: fmtHours(ms),
+      // ★ v3.63.0：tableFee 是【折后】本桌台费，tableFeeRaw 是原价；折扣单独存一份
       tableFee: b.tableFee,
+      tableFeeRaw: b.tableFeeRaw,
+      tableDiscountPct: b.discountPct,
+      tableDiscountAmt: b.discountAmt,
       tableAll: b.tableAll,
       fine: b.fine || 0,                             // ★ 罚款（按台费算 ✗ 记录里单独留一份方便看 ✓）
       other: other,
@@ -9202,7 +9467,8 @@
       var txn = {
         id: genId(), type: "deduct", amount: amt, payAmount: 0, bonus: 0,
         balanceAfter: mm2.balance, date: fmtDate(now), time: fmtHM(now), ts: now,
-        note: "台费 - " + t.name
+        note: "台费 - " + t.name,
+        recId: rec.id || ""      // ★ v3.63.0：记录 id（编辑记录时靠它精确退回旧扣款）
       };
       mm2.txns.push(txn);
       logOp("会员扣台费", mm2.name + "　" + fmtMoney(amt) + "　（" + t.name + "）");
@@ -9311,6 +9577,13 @@
 
     billMode = "edit";
     editBillIdx = idx;
+    // ★ v3.63.0：回填这条记录当时的台费折扣（老记录没有 → 不打折）
+    var recPct = Number(rec.tableDiscountPct);
+    settleDiscountPct = (isFinite(recPct) && recPct > 0.5 && recPct < 99.95) ? recPct : 100;
+    renderDiscountChips();
+    settleDiscountInputSet(settleDiscountPct);
+    var recDiscEdit = document.getElementById("sDiscEdit");
+    if (recDiscEdit) recDiscEdit.style.display = "none";
     var tableNo = parseInt(rec.tableNo, 10) || 1;
     settleData = {
       id: tableNo, startTs: sTs, endTs: eTs,
@@ -9332,8 +9605,11 @@
     document.getElementById("sEditStart").value = fmtHM(sTs);
     document.getElementById("sEditEnd").value = fmtHM(eTs);
     var hrs = hoursOf(Math.max(0, eTs - sTs));
-    editBillRate = (hrs > 0 && Number(rec.tableFee) > 0)
-      ? Math.round(Number(rec.tableFee) / hrs * 100) / 100
+    // ★ v3.63.0：有折扣时 rec.tableFee 是折后的，单价要按【原价】倒推
+    var feeForRate = Number(rec.tableFeeRaw);
+    if (!(feeForRate > 0)) feeForRate = Number(rec.tableFee) || 0;
+    editBillRate = (hrs > 0 && feeForRate > 0)
+      ? Math.round(feeForRate / hrs * 100) / 100
       : (Number(state.globalRate) || 0);
     document.getElementById("sEditRate").value = editBillRate;
 
@@ -9356,11 +9632,19 @@
     if (rec.parts && rec.parts.length) {
       for (k = 0; k < rec.parts.length; k++) {
         var rp = rec.parts[k];
+        // ★ v3.63.0：从云端文本还原的「会员扣款」只有名字没有 id → 按名字认回来
+        //   （否则打开编辑时下拉是空的，点保存会被「还没选会员」拦住）
+        var rpMid = rp.memberId || "";
+        if (rp.payType === "member" && !rpMid && rp.memberName) {
+          for (var rmi = 0; rmi < state.members.length; rmi++) {
+            if (state.members[rmi] && state.members[rmi].name === rp.memberName) { rpMid = state.members[rmi].id; break; }
+          }
+        }
         settleParts.push({
           amount: Number(rp.amount != null ? rp.amount : rp.due) || 0,
           payType: rp.payType || "card",
           rmb: rp.rmb != null ? rp.rmb : null,
-          memberId: rp.memberId || "",
+          memberId: rpMid,
           memSearch: rp.memberName || "",
           label: rp.label || "",
           item: rp.item || "",
@@ -9530,7 +9814,8 @@
             var txn = {
               id: genId(), type: "deduct", amount: use, payAmount: 0, bonus: 0,
               balanceAfter: balAfter, date: fmtDate(now), time: fmtHM(now), ts: now,
-              note: "台费 - " + (rec.name || "")
+              note: "台费 - " + (rec.name || ""),
+              recId: rec.id || ""      // ★ v3.63.0：记录 id（下次编辑靠它精确退回）
             };
             mm.txns = mm.txns || [];
             mm.txns.push(txn);
@@ -9577,6 +9862,9 @@
     rec.hours = fmtHours(e - s);
     rec.range = fmtHM(s) + " – " + fmtHM(e);
     rec.tableFee = b.tableFee;
+    rec.tableFeeRaw = b.tableFeeRaw;
+    rec.tableDiscountPct = b.discountPct;
+    rec.tableDiscountAmt = b.discountAmt;
     rec.tableAll = b.tableAll;
     rec.fine = b.fine;
     rec.other = b.other;
@@ -10982,6 +11270,9 @@
       got = true;
     }
     if (got) m.balance = run;
+    // ★ v3.63.0：所有流水都被软删了 → 余额回到「改动之前的基数」
+    //   （以前这里什么都不做，删完最后一笔扣款后余额还是没退，换设备同步更乱）
+    else if (base != null) m.balance = round2(base);
   }
 
   // ---------- 会员资料修改 ----------
@@ -11285,22 +11576,108 @@
   //   为什么必须有：删记录只是把营业额去掉了，会员被扣的钱如果不退，
   //   会员就白亏了（用户实测反馈："会员扣款的钱没有给我退回去"）。
   //   钱数从记录的 parts（分账明细）里读，最准；老记录没有 parts 就用 balanceUsed + memberName 兜底。
+  //
+  //   ★ v3.63.0 修（用户实测：编辑结算记录把会员扣款从 $97.34 改成 $85.66，
+  //    旧扣款没退回 → 变成扣两次）：
+  //     根因是原来只按「金额 + 日期 + 桌名」找旧扣款。扣款流水的日期是【真正结算那天】，
+  //     而 rec.date 是【营业日】—— 夜场跨日结算（12-02 的场 12-03 结算）两个日期不一样，
+  //     于是旧流水没被删掉；下次同步按流水重算余额，旧扣款又被算一遍 → 多扣。
+  //     现在：① 新流水带 recId，直接精确匹配；② 老流水按「金额 + 扣后余额」匹配；
+  //     ③ 再按「金额 + 桌名 + 营业日/真实日期/结算时刻」匹配，跨日结算也能找到。
+  function recDateKeys(rec) {
+    var out = [], seen = {};
+    function push(d) { d = String(d || ""); if (d && !seen[d]) { seen[d] = 1; out.push(d); } }
+    push(rec.date);
+    push(rec.realDate);
+    var tm = String(rec.time || "");
+    var m = tm.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    if (m) push(m[1] + "-" + (m[2].length < 2 ? "0" + m[2] : m[2]) + "-" + (m[3].length < 2 ? "0" + m[3] : m[3]));
+    return out;
+  }
+  function recDateGap(a, b) {
+    var pa = parseDateParts(String(a || "")), pb = parseDateParts(String(b || ""));
+    if (!pa || !pb) return 9999;
+    return Math.abs(Math.round((Date.UTC(pa.y, pa.m, pa.d) - Date.UTC(pb.y, pb.m, pb.d)) / 86400000));
+  }
+  function refundFindOldTxns(m, rec, amt, partBal) {
+    var txns = m.txns || [], i, t, out = [];
+    // ① 记录 id 精确匹配（新流水都有；同一会员拆成两笔也能全找到）
+    if (rec.id) {
+      for (i = 0; i < txns.length; i++) {
+        t = txns[i];
+        if (!t || t.deleted || t.type !== "deduct") continue;
+        if (t.recId && String(t.recId) === String(rec.id)) out.push(t);
+      }
+      if (out.length) return out;
+    }
+    // ② 金额 + 扣后余额一致（记录 parts 存了当时的扣后余额）
+    if (partBal != null) {
+      for (i = txns.length - 1; i >= 0; i--) {
+        t = txns[i];
+        if (!t || t.deleted || t.type !== "deduct") continue;
+        if (Math.abs((Number(t.amount) || 0) - amt) > 0.005) continue;
+        if (Math.abs((Number(t.balanceAfter) || 0) - Number(partBal)) <= 0.01) return [t];
+      }
+    }
+    // ③ 金额 + 桌名 + 日期（营业日 / 真实日期 / 结算时刻都算）
+    var dates = recDateKeys(rec);
+    var name = String(rec.name || "").replace(/\s+/g, "");
+    var tableName = (rec.tableNo != null) ? (String(rec.tableNo).replace(/\s+/g, "") + "号桌") : "";
+    var near = [];
+    for (i = txns.length - 1; i >= 0; i--) {
+      t = txns[i];
+      if (!t || t.deleted || t.type !== "deduct") continue;
+      if (Math.abs((Number(t.amount) || 0) - amt) > 0.005) continue;
+      var note = String(t.note || "").replace(/\s+/g, "");
+      if (note) {
+        if (name && note.indexOf(name) < 0 && (!tableName || note.indexOf(tableName) < 0)) continue;
+        if (!name && tableName && note.indexOf(tableName) < 0) continue;
+      } else if (name) continue;
+      if (dates.indexOf(String(t.date || "")) >= 0) return [t];   // 日期对得上 → 就是它
+      near.push(t);
+    }
+    // ④ 只剩一笔金额对得上 → 用它；多笔就选日期最接近记录的那笔
+    if (near.length === 1) return [near[0]];
+    if (near.length > 1 && dates.length) {
+      var best = null, bestGap = null;
+      for (i = 0; i < near.length; i++) {
+        var gap = 9999;
+        for (var d = 0; d < dates.length; d++) {
+          var g = recDateGap(near[i].date, dates[d]);
+          if (g < gap) gap = g;
+        }
+        if (bestGap == null || gap < bestGap) { best = near[i]; bestGap = gap; }
+      }
+      if (best) return [best];
+    }
+    return [];
+  }
   function refundRecordMembers(rec) {
     if (!rec) return 0;
-    var byMem = {}, i, mid;
+    var byMem = {}, partBal = {}, i, mid;
     if (rec.parts && rec.parts.length) {
       for (i = 0; i < rec.parts.length; i++) {
         var p = rec.parts[i];
         if (p && p.payType === "member" && p.memberId) {
           byMem[p.memberId] = round2((byMem[p.memberId] || 0) + (Number(p.amount) || 0));
+          if (p.balanceAfter != null) partBal[p.memberId] = Number(p.balanceAfter);
         }
       }
     }
     if (!Object.keys(byMem).length && Number(rec.balanceUsed) > 0.005) {
+      // 先按名字精确认，再退回模糊认（老记录 memberName 可能是「甲、乙」）
       for (i = 0; i < state.members.length; i++) {
         var m0 = state.members[i];
-        if (m0 && m0.name && rec.memberName && String(rec.memberName).indexOf(m0.name) >= 0) {
+        if (m0 && m0.name && rec.memberName && String(rec.memberName) === String(m0.name)) {
           byMem[m0.id] = round2((byMem[m0.id] || 0) + (Number(rec.balanceUsed) || 0));
+        }
+      }
+      if (!Object.keys(byMem).length) {
+        for (i = 0; i < state.members.length; i++) {
+          var m1 = state.members[i];
+          if (m1 && m1.name && rec.memberName && String(rec.memberName).indexOf(m1.name) >= 0) {
+            byMem[m1.id] = round2((byMem[m1.id] || 0) + (Number(rec.balanceUsed) || 0));
+          }
         }
       }
     }
@@ -11311,22 +11688,32 @@
       if (!m) continue;
       var amt = byMem[mid];
       if (!(amt > 0)) continue;
-      // ① 余额加回去
-      m.balance = round2((Number(m.balance) || 0) + amt);
-      // ② 找到那条扣款流水并删掉（按 金额 + 日期 + 桌号备注 匹配）
-      var txns = m.txns || [];
-      for (i = txns.length - 1; i >= 0; i--) {
-        var t = txns[i];
-        if (!t || t.type !== "deduct") continue;
-        if (Math.abs((Number(t.amount) || 0) - amt) > 0.005) continue;
-        if (String(t.date || "") !== String(rec.date || "")) continue;
-        if (rec.name && String(t.note || "").indexOf(String(rec.name).split(" ")[0]) < 0) continue;
-        if (t.id) postDelete("memberRows", t.id);
-        txns.splice(i, 1);
-        break;
+      // ① 找到属于这条记录的扣款流水（新流水按 recId，老流水按金额/余额/桌名/日期）
+      var hits = refundFindOldTxns(m, rec, amt, partBal[mid]);
+      var refundAmt = amt;
+      if (hits.length) {
+        // 余额按【实际扣掉的金额】退（余额不够时 parts.amount 可能比实扣多）
+        var realSum = 0;
+        for (i = 0; i < hits.length; i++) realSum = round2(realSum + (Number(hits[i].amount) || 0));
+        if (realSum > 0.005) refundAmt = realSum;
       }
-      total = round2(total + amt);
-      logOp("删除记录退回会员余额", m.name + "　+" + fmtMoney(amt) + "　（" + (rec.name || "") + "）");
+      // ② 余额加回去
+      m.balance = round2((Number(m.balance) || 0) + refundAmt);
+      // ③ 删掉旧扣款流水（本地 + 云端；删云端的同时也会把 deleted 标记推上去）
+      if (hits.length) {
+        for (i = 0; i < hits.length; i++) {
+          var hit = hits[i];
+          if (hit.id) postDelete("memberRows", hit.id);
+          for (var k = 0; k < (m.txns || []).length; k++) {
+            if (m.txns[k] === hit) { m.txns.splice(k, 1); break; }
+          }
+        }
+        logOp("退回会员余额", m.name + "　+" + fmtMoney(refundAmt) + "　（" + (rec.name || "") + "）");
+      } else {
+        // 找不到也要退余额（钱以记录为准），但没有删流水 → 只记日志方便排查
+        logOp("退回会员余额（没找到原扣款流水）", m.name + "　+" + fmtMoney(refundAmt) + "　（" + (rec.name || "") + "）");
+      }
+      total = round2(total + refundAmt);
     }
     return total;
   }
@@ -11342,6 +11729,12 @@
     if (rec.date) html += "日期：<b>" + esc(rec.date) + "</b>　" + esc(rec.start) + " – " + esc(rec.end) + "<br>";
     if (rec.hours != null) html += "小时数：<b>" + rec.hours + " 小时</b><br>";
     html += "台费：<b>" + fmtMoney(rec.tableFee != null ? rec.tableFee : rec.total) + "</b>";
+    // ★ v3.63.0：台费打折时把原价和优惠写出来
+    var rsPct = Number(rec.tableDiscountPct);
+    if (rsPct > 0.5 && rsPct < 99.95) {
+      html += "　<span style='color:var(--green-dark);font-size:13px;'>（" + discountLabel(rsPct) +
+        (Number(rec.tableDiscountAmt) > 0.005 ? "，原价 " + fmtMoney(Number(rec.tableFeeRaw) || 0) + "，省 " + fmtMoney(Number(rec.tableDiscountAmt)) : "") + "）</span>";
+    }
     if (Number(rec.fine) > 0.005) html += "　＋ ⚖️ 罚款 <b style='color:#b45309;'>" + fmtMoney(rec.fine) + "</b>";
     if (rec.perTable != null) html += "（4 人平分，每人 " + fmtMoney(rec.perTable) + "）";
     html += "<br>";
@@ -11678,11 +12071,17 @@
     return {
       id: rec.id || "",
       date: rec.date || "",
+      // ★ v3.63.0：结算时刻也存（编辑记录退旧扣款时，跨日结算靠它对上流水）
+      time: rec.time || "",
       tableNo: rec.tableNo,
       start: rec.start || "",
       end: rec.end || "",
       hours: isNaN(h) ? "" : h,
       tableFee: rec.tableFee != null ? rec.tableFee : "",
+      // ★ v3.63.0：台费折扣（原价 / 折数 / 优惠额）跟着记录走，换设备 / 编辑回填都不丢
+      tableFeeRaw: rec.tableFeeRaw != null ? rec.tableFeeRaw : "",
+      tableDiscountPct: rec.tableDiscountPct != null ? rec.tableDiscountPct : "",
+      tableDiscountAmt: rec.tableDiscountAmt != null ? rec.tableDiscountAmt : "",
       // ★ v3.32.4：麻将种类也推上去（否则云端往返一圈就丢了，群消息里没种类）
       mahjongType: rec.mahjongType || "",
       fine: rec.fine != null ? rec.fine : 0,
@@ -11784,6 +12183,9 @@
 
   // 会员信息 + 交易合并为一张表：左边充值栏、右边扣款栏，每次事件一行
   function memberTxnRow(m, t) {
+    // ★ v3.63.0：已删除的流水推【会员当前余额】，而不是那一笔当时扣后的余额。
+    //   否则换设备 / 刷新后按这一行还原余额时，会退回到删除之前的数（少了退的那笔）。
+    var balForRow = (t.deleted && m) ? (Number(m.balance) || 0) : (t.balanceAfter || 0);
     if (t.type === "recharge") {
       return {
         id: t.id || "", memberId: m.id || "", name: m.name || "", phone: m.phone || "", sid: m.sid || "",
@@ -11792,7 +12194,7 @@
         payAmount: t.payAmount != null ? t.payAmount : (t.amount || 0),
         creditedAmount: t.amount || 0,
         deductDate: "", deductAmount: "",
-        balance: t.balanceAfter || 0,
+        balance: balForRow,
         note: t.note || "",
         commWho: t.commWho || "",
         // ★ v3.56.8：收款方式（现金 / 刷卡 / 人民币 / 混合）跟着流水一起存，
@@ -11823,7 +12225,7 @@
         deductAmount: Math.abs(Number(t.amount) || adjVal) || 0,
         adjustAmount: round2(adjVal),
         deleted: t.deleted ? 1 : "",
-        balance: t.balanceAfter || 0,
+        balance: balForRow,
         note: t.note || ""
       };
     }
@@ -11834,7 +12236,9 @@
       deductTime: t.time || "",
       deductAmount: t.amount || 0,
       deleted: t.deleted ? 1 : "",
-      balance: t.balanceAfter || 0,
+      // ★ v3.63.0：哪条结算记录扣的（编辑记录时精确退回旧扣款，不靠日期猜）
+      recId: t.recId || "",
+      balance: balForRow,
       note: t.note || ""
     };
   }
@@ -13135,16 +13539,23 @@ function pullTableStates() {
     if (typeof tableNo === "string" && /^\d+$/.test(tableNo)) tableNo = parseInt(tableNo, 10);
     var total = numOr(r.total, 0);
     var grand = numOr(r.grand, total);
+    var tableFee = numOr(r.tableFee, total);
     return {
       id: r.id ? String(r.id) : genId(),
       realDate: r.realDate ? String(r.realDate) : "",
       tableNo: tableNo,
       name: (tableNo != null && tableNo !== "") ? (tableNo + " 号桌") : "",
       date: date,
+      // ★ v3.63.0：结算时刻（编辑记录退旧扣款时用来对上流水；老数据没有 → 空）
+      time: r.time ? String(r.time) : "",
       start: start,
       end: end || start,
       hours: (r.hours == null || r.hours === "") ? "" : String(numOr(r.hours, "")),
-      tableFee: numOr(r.tableFee, total),
+      tableFee: tableFee,
+      // ★ v3.63.0：台费折扣（老记录没有 → 原价 = 台费、不打折）
+      tableFeeRaw: numOr(r.tableFeeRaw, tableFee),
+      tableDiscountPct: numOr(r.tableDiscountPct, 100),
+      tableDiscountAmt: numOr(r.tableDiscountAmt, 0),
       mahjongType: r.mahjongType ? String(r.mahjongType) : "",   // ★ v3.32.4：云端拉回来带种类
       fine: numOr(r.fine, 0),                      // ★ 罚款（老数据没有 → 0 ✓）
       other: numOr(r.other, 0),
@@ -13422,13 +13833,19 @@ function pullTableStates() {
           }
         }
       } else if (deduct != null) {
+        // ★ v3.63.0：扣款行也要还原 deleted 标记。
+        //   原来是充电/调整读 deleted、扣款漏了 → 会员明细里删掉的扣款流水
+        //   下次拉云端又变回「没删」→ 刷新一下就回来，余额也被多算一遍（用户实测）。
         var ok2 = upsertTxn(mem, {
           id: isRecharge ? (baseId ? baseId + "-d" : genId()) : (baseId || genId()),
           type: "deduct", amount: deduct, payAmount: 0,
           balanceAfter: balance != null ? balance : 0,
           date: r.deductDate ? String(r.deductDate) : "",
           time: r.deductTime ? String(r.deductTime) : "",
-          ts: 0, note: note
+          ts: 0, note: note,
+          // ★ v3.63.0：这笔扣款是哪条结算记录扣的（编辑记录时按它精确找到旧扣款）
+          recId: r.recId ? String(r.recId) : "",
+          deleted: (r.deleted === 1 || r.deleted === "1" || r.deleted === true) ? true : undefined
         });
         if (ok2) added++; else updated++;
       }
@@ -13451,9 +13868,12 @@ function pullTableStates() {
       // ★ 按流水一笔笔累加，重算整条余额 —— 不再盲信最后一笔的 balanceAfter。
       //   两台设备同时给同一个会员扣款时，两边的 balanceAfter 都是照各自的本机余额
       //   算的（都算错），但流水本身是【追加】的、两笔都在 → 这里重排一遍就自动对了。
-      var bal = 0, broke = false;
+      var bal = 0, broke = false, liveN = 0;
       for (var ti2 = 0; ti2 < m2.txns.length; ti2++) {
         var t3 = m2.txns[ti2];
+        // ★ v3.63.0：软删除的流水不参与余额重算（否则删掉的扣款被算回去）
+        if (t3.deleted) continue;
+        liveN++;
         var amt3 = Number(t3.amount) || 0;
         // ★ v3.56.9：调整按 t3.adjust（带正负）算，不能一律当「加」
         bal = round2(t3.type === "deduct" ? bal - amt3
@@ -13461,13 +13881,20 @@ function pullTableStates() {
         if (bal < -0.005) { broke = true; break; }        // 算出负数 = 流水有缺口
         t3.balanceAfter = bal;
       }
-      var stored = m2.txns[m2.txns.length - 1].balanceAfter || 0;
+      var lastLive = null;
+      for (var ti3 = m2.txns.length - 1; ti3 >= 0; ti3--) {
+        if (!m2.txns[ti3].deleted) { lastLive = m2.txns[ti3]; break; }
+      }
+      var stored = (lastLive ? (lastLive.balanceAfter || 0) : (Number(m2.balance) || 0));
       // 三重把关，只有"确实是真冲突"才改：
-      //   ① 累加过程不能出现负数（负数 = 老会员的开卡余额在流水开始之前，
+      //   ① 一笔有效流水都没有（全被软删了）→ 保留原余额，别按 0 重算
+      //   ② 累加过程不能出现负数（负数 = 老会员的开卡余额在流水开始之前，
       //      历史数据有缺口 → 老老实实用表里那条，绝不改）
-      //   ② 差得很少（< $1）→ 当成人手调过的，不动
-      //   ③ 差得多（>= $1）→ 这才是"两台设备同时扣款"那种真冲突 → 用重算结果
-      if (broke) {
+      //   ③ 差得很少（< $1）→ 当成人手调过的，不动
+      //   ④ 差得多（>= $1）→ 这才是"两台设备同时扣款"那种真冲突 → 用重算结果
+      if (!liveN) {
+        m2.balance = stored;
+      } else if (broke) {
         m2.balance = stored;
       } else if (Math.abs(bal - stored) < 1) {
         m2.balance = stored;
@@ -20858,9 +21285,21 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
       var aud = parseFloat(m[2]);
       if (isNaN(aud)) aud = 0;
       var rmb = (m[3] != null) ? parseFloat(m[3]) : null;
+      var pid = "";
+      if (payType === "member" && who) {
+        // ★ v3.63.0：从云端文本还原时把会员 id 也认回来。
+        //   原来只存了名字 → 编辑记录时「会员扣款」下拉是空的，保存被拦住；
+        //   退款也只能靠名字猜。现在按名字精确匹配回 id（匹配不到就留空，界面仍可手选）。
+        try {
+          for (var mi3 = 0; mi3 < state.members.length; mi3++) {
+            if (state.members[mi3] && state.members[mi3].name === who) { pid = state.members[mi3].id; break; }
+          }
+        } catch (e3) {}
+      }
       parts.push({ payType: payType, amount: round2(aud), due: round2(aud),
                    rmb: (rmb != null && !isNaN(rmb)) ? round2(rmb) : null,
                    memberName: (payType === "member") ? who : "",
+                   memberId: pid,
                    // ★ v3.32.3：从文本里把渠道认回来（没有括号 = 默认微信/现金）
                    rmbChannel: (payType === "rmb" && who === "支付宝") ? "alipay" : "",
                    cashChannel: (payType === "cash" && who === "转账") ? "transfer" : "" });
@@ -21504,6 +21943,14 @@ rows += "<tr>" +
       if (out.length) out[0] += "（含罚款" + wxNum(rec.fine) + "刀）";
       else out.push("罚款" + wxNum(rec.fine) + "刀");
     }
+    // ★ v3.63.0：台费折扣也说明一下（金额已经是折后的，不说明会让人以为算少了）
+    var wdPct = Number(rec.tableDiscountPct);
+    if (wdPct > 0.5 && wdPct < 99.95) {
+      var wdTxt = "（台费" + discountLabel(wdPct) +
+        (Number(rec.tableDiscountAmt) > 0.005 ? "，省" + wxNum(rec.tableDiscountAmt) + "刀" : "") + "）";
+      if (out.length) out[0] += wdTxt;
+      else out.push("台费" + discountLabel(wdPct) + "刀");
+    }
     // 老记录没有 parts → 用主字段兜底（优雅降级，不让文案空白）
     if (!out.length || (out.length === 1 && out[0].indexOf("罚款") === 0)) {
       var item0 = (Number(rec.other) > 0.005) ? "台费+零食" : "台费";
@@ -21517,6 +21964,7 @@ rows += "<tr>" +
       var one0 = item0 + txt0;
       if (exTxt) one0 += exTxt;
       if (Number(rec.fine) > 0.005) one0 += "（含罚款" + wxNum(rec.fine) + "刀）";
+      if (wdPct > 0.5 && wdPct < 99.95) one0 += "（台费" + discountLabel(wdPct) + "）";
       out = [one0];
     }
     // 补齐说明：上次未付 / 抹零 / 这次没收齐
@@ -22052,7 +22500,7 @@ document.addEventListener("mousedown", function (e) {
   //  🧾 人民币账单（只看，不发送）
   //  每一行同时显示澳币和人民币；零食按「单价 × 数量」两栏都乘
   // ============================================================
-  function rmbBillInfo(id, startOverride, endOverride, fineOverride) {
+  function rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct) {
     var t = state.tables[id];
     if (!t) return null;
     var now = Date.now();
@@ -22064,7 +22512,12 @@ document.addEventListener("mousedown", function (e) {
     if (startOverride && endOverride && endOverride > startOverride) {
       ms = endOverride - startOverride; startTs = startOverride; endTs = endOverride; forced = true;
     }
-    var fee = tableFeeOf(ms), fx = Number(state.fxRate) || 0;
+    var feeRaw = tableFeeOf(ms), fx = Number(state.fxRate) || 0;
+    // ★ v3.63.0：台费折扣（只打纯台费，罚款不打折）
+    var dpct = Number(discPct);
+    if (!(dpct > 0.5) || dpct > 99.95) dpct = 100;
+    var fee = round2(feeRaw * dpct / 100);
+    var discAmt = round2(feeRaw - fee);
     // ★ v3.57.0：罚款 = 台费子类 → 账单台费行按「人均（纯台费 + 罚款）」显示；
     //   从结算弹窗打开账单时传当前罚款框的值（fineOverride），保证账单和结算一致
     var fine = (fineOverride === undefined || fineOverride === null)
@@ -22080,11 +22533,20 @@ document.addEventListener("mousedown", function (e) {
     var perRmb = fx > 0 ? round2(perFee * fx) : 0;
     var feeRmbTotal = fx > 0 ? round2(perRmb * PERSON_N) : 0;
     lines.push({
-      name: fine > 0.005 ? "台费（含罚款）" : "台费", qty: PERSON_N + " 人",
+      name: (fine > 0.005 ? "台费（含罚款）" : "台费") + (discAmt > 0.005 ? "（" + discountLabel(dpct) + "）" : ""),
+      qty: PERSON_N + " 人",
       audTxt: fmtMoney(perFee) + " × " + PERSON_N + " = " + fmtMoney(feeTotal),
       rmbTxt: fx > 0 ? ("¥" + perRmb.toFixed(2) + " × " + PERSON_N + " = ¥" + feeRmbTotal.toFixed(2)) : "—",
       aud: feeTotal, rmb: feeRmbTotal
     });
+    if (discAmt > 0.005) {
+      // 「台费折扣」小字行：只是说明，不重复计进合计
+      lines.push({
+        name: "🏷 台费折扣（" + discountLabel(dpct) + "）", qty: "—",
+        audTxt: "−" + fmtMoney(discAmt) + "（原价 " + fmtMoney(feeRaw) + "）",
+        rmbTxt: "—", aud: 0, rmb: 0, cls: "rb-disc-sub"
+      });
+    }
     totalAud = feeTotal; totalRmb = feeRmbTotal;
     if (fine > 0.005) {
       // 「其中罚款」小字行：只是说明，不重复计进合计
@@ -22116,8 +22578,8 @@ document.addEventListener("mousedown", function (e) {
     });
     return { t: t, ms: ms, startTs: startTs, endTs: endTs, forced: forced, fee: fee, fine: fine, feeAll: feeAll, fx: fx, lines: lines, totalAud: totalAud, totalRmb: totalRmb };
   }
-  function openRmbBill(id, startOverride, endOverride, fineOverride) {
-    var info = rmbBillInfo(id, startOverride, endOverride, fineOverride);
+  function openRmbBill(id, startOverride, endOverride, fineOverride, discPct) {
+    var info = rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct);
     if (!info) return;
     var t = info.t, now = Date.now();
     var h = '<div class="rb-store">🀄 天胡麻将馆</div>' +
@@ -22155,7 +22617,8 @@ document.addEventListener("mousedown", function (e) {
       if (settleData) {
         // ★ v3.57.0：按当前罚款框的值出账单（改了罚款再点账单，数字对得上）
         var sf = document.getElementById("sFine");
-        openRmbBill(settleData.id, null, null, sf ? (parseFloat(sf.value) || 0) : 0);
+        // ★ v3.63.0：折扣也按当前选的一起算进账单
+        openRmbBill(settleData.id, null, null, sf ? (parseFloat(sf.value) || 0) : 0, settleDiscountPct);
       }
       return;
     }
@@ -22431,7 +22894,12 @@ function fbFixBalances() {
       if (bal < -0.005) { broke = true; break; }     // 负数 = 流水有缺口（老会员开卡余额在流水之前）
       t.balanceAfter = bal;
     }
-    var stored = (m.txns[m.txns.length - 1] || {}).balanceAfter || 0;
+    var lastLive = null;
+    for (var kl = m.txns.length - 1; kl >= 0; kl--) {
+      if (!m.txns[kl].deleted) { lastLive = m.txns[kl]; break; }
+    }
+    // ★ v3.63.0：软删除的流水不算在链条里，stored 取最后一笔【有效】流水
+    var stored = lastLive ? (lastLive.balanceAfter || 0) : (Number(m.balance) || 0);
     if (broke || Math.abs(bal - stored) < 1) continue;      // 负数／差异太小 → 不动
 
     // ★ 关键：必须区分「历史遗留的偏移」和「真·两台同时扣款」——
@@ -22442,11 +22910,13 @@ function fbFixBalances() {
     var off = null, offsets = [], k2, t2, chain2 = 0;
     for (k2 = 0; k2 < m.txns.length; k2++) {
       t2 = m.txns[k2];
+      if (t2.deleted) continue;                            // ★ 软删除的不参与对账
       chain2 = round2(t2.type === "deduct" ? chain2 - (Number(t2.amount) || 0)
                  : (t2.type === "adjust" ? chain2 + (Number(t2.adjust) || 0)
                                         : chain2 + (Number(t2.amount) || 0)));
       offsets.push(round2((Number(t2.balanceAfter) || 0) - chain2));
     }
+    if (!offsets.length) continue;                          // 全删光了 → 保留原余额
     var same = true;
     for (k2 = 1; k2 < offsets.length; k2++) if (Math.abs(offsets[k2] - offsets[0]) > 0.02) { same = false; break; }
     if (same) continue;                                     // 整条都有同样的偏移 → 历史遗留，不动
