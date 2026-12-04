@@ -6198,7 +6198,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.65.1";
+  var APP_VER = "v3.65.2";
   var APP_DATE = "2026-12-05";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6210,6 +6210,15 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.65.2", date: "2026-12-05", sum: "抽奖记录对账修正：营业日、多条与补关联", items: [
+      "修复 转盘页与抽奖记录页的营业日写死 08:00，改为读系统「营业日起算」（当前 06:00），与结算口径一致",
+      "修复 员工模式给一桌补抽多条时结算记录只保留最后一条，改为按场次汇总全部抽奖写进结算记录并显示「本场抽奖 N 次」",
+      "修复 合并结算只关联主桌抽奖：合并桌按自己的开台时间一起关联",
+      "修复 客人凌晨自助结账生成的记录不关联抽奖：生成后补关联",
+      "新增 打开结算记录页时自动补拉最近记录缺的抽奖并回填（一分钟最多一次）",
+      "调整 抽奖记录页删除记录时同步从结算记录抽奖快照里移除",
+      "测试 集成通过，本地验证营业日读取、结算记录页与记录页加载无报错"
+    ] },
     { ver: "v3.65.1", date: "2026-12-05", sum: "自助凌晨场次按开台时间归营业日", items: [
       "修复 自助结账把凌晨场次记到第二天营业额，客人页写的是「点付款那一刻的真实日期」，23:04 开台、次日 05:47 结账的场次被归到 12-05，现在客人页不再写营业日",
       "修复 主系统入账按开台时间算营业日，和手动结算同一口径（营业日起算 06:00），并忽略客人页传来的旧字段，客人手机缓存着老页面也不会记错",
@@ -6292,10 +6301,6 @@ body.dark .rec-wheel { color:#86efac; }
       "新增 页面底部工具栏「二维码」按钮，点开弹出总码与 6 张桌码，点图片看大图、手机上长按保存",
       "新增 弹窗底部「打开打印页」直达 A4 打印页面",
       "测试 本地验证弹窗、7 张图加载、总码独占第一行、点图放大"
-    ] },
-    { ver: "v3.61.12", date: "2026-11-30", sum: "桌码打印页总码独占第一行", items: [
-      "调整 桌码打印页总码改成独占第一行（横版：左二维码右文字），6 张桌码在下面 2 列排列",
-      "调整 6 张桌码与总码图片重新生成并上传，桌码指向 `guest-checkout.html`、总码指向 `select-table.html`"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -7165,6 +7170,7 @@ body.dark .rec-wheel { color:#86efac; }
       t.note = "";
     }
     state.guestPay = (state.guestPay || []).filter(function (x) { return x.id !== g.id; });
+    try { syncWheelForRec(rec); } catch (e) {}
     save();
     render();
     if (g.demo) {
@@ -7552,51 +7558,133 @@ body.dark .rec-wheel { color:#86efac; }
     if (isNaN(d.getTime())) return "";
     return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
   }
+  function mapWheel(w) {
+    var holder = "";
+    if (w.kind === "voucher") {
+      holder = (w.holder && w.holder.name) ? ("微信 " + w.holder.name)
+        : ((w.holder && w.holder.phone) ? ("电话 " + w.holder.phone) : "未登记");
+    }
+    return {
+      drawId: w.id, t: wheelHM(w.at), prize: w.prize,
+      kind: w.kind || "instant", holder: holder,
+      expiresOn: w.expiresOn || "", status: w.status || "new"
+    };
+  }
+  // 按「桌号 + 开台时间」把本场抽奖写进结算记录（支持合并结算的两桌、员工补抽的多条）
   function syncWheelForRec(rec) {
-    var tableNo = rec.tableNo, sessionStart = Number(rec.startTs) || 0;
-    if (!tableNo || !sessionStart) return;
-    var day = bizDate(sessionStart);
-    fetch(wheelUrl("wheelDraws/" + day) + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
-      return res.ok ? res.json() : null;
-    }).then(function (rows) {
-      if (!rows || typeof rows !== "object") return;
-      var hit = null;
-      Object.keys(rows).forEach(function (k) {
-        var w = rows[k];
-        if (w && !w.deleted && Number(w.table) === Number(tableNo) && Number(w.sessionStart) === sessionStart) hit = w;
-      });
-      if (!hit) return;
-      var holder = "";
-      if (hit.kind === "voucher") {
-        holder = (hit.holder && hit.holder.name) ? ("微信 " + hit.holder.name)
-          : ((hit.holder && hit.holder.phone) ? ("电话 " + hit.holder.phone) : "未登记");
-      }
-      rec.wheel = [{
-        drawId: hit.id, t: wheelHM(hit.at), prize: hit.prize,
-        kind: hit.kind || "instant", holder: holder,
-        expiresOn: hit.expiresOn || "", status: hit.status || "new"
-      }];
-      try { postToGoogle("records", [recordPayload(rec)]); } catch (e) {}
-      try {
-        var linked = Object.assign({}, hit, { linkedRec: rec.id });
-        fetch(wheelUrl("wheelDraws/" + day + "/" + hit.id), {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(linked)
-        }).catch(function () {});
-      } catch (e) {}
-    }).catch(function () {});
+    var targets = [];
+    var mainS = Number(rec.startTs) || 0;
+    if (rec.tableNo && mainS) targets.push({ no: Number(rec.tableNo), s: mainS });
+    var mNo = Number(rec.mergedTable) || 0;
+    var mS = Number(rec.mergedStartTs) || 0;
+    if (mNo && mS) targets.push({ no: mNo, s: mS });
+    if (!targets.length) return;
+    var days = {};
+    targets.forEach(function (tg) {
+      var day = bizDate(tg.s);
+      (days[day] = days[day] || []).push(tg);
+    });
+    Object.keys(days).forEach(function (day) {
+      fetch(wheelUrl("wheelDraws/" + day) + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (rows) {
+        if (!rows || typeof rows !== "object") return;
+        var all = Object.keys(rows).map(function (k) { return rows[k]; }).filter(function (w) {
+          return w && w.id && !w.deleted;
+        });
+        var picked = [], seen = {};
+        targets.forEach(function (tg) {
+          all.forEach(function (w) {
+            if (Number(w.table) === tg.no && Number(w.sessionStart) === tg.s && !seen[w.id]) {
+              seen[w.id] = 1;
+              picked.push(w);
+            }
+          });
+        });
+        if (!picked.length) return;
+        picked.sort(function (a, b) { return String(a.at || "").localeCompare(String(b.at || "")); });
+        rec.wheel = picked.map(mapWheel);
+        try { postToGoogle("records", [recordPayload(rec)]); } catch (e) {}
+        try {
+          picked.forEach(function (w) {
+            var linked = Object.assign({}, w, { linkedRec: rec.id });
+            fetch(wheelUrl("wheelDraws/" + day + "/" + w.id), {
+              method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(linked)
+            }).catch(function () {});
+          });
+        } catch (e) {}
+      }).catch(function () {});
+    });
+  }
+  // 旧结算记录补关联：打开结算记录页时，对缺抽奖（或抽奖条数不够）的最近记录补拉一次
+  var wheelRepairAt = 0;
+  function repairWheelRecords() {
+    var now = Date.now();
+    if (now - wheelRepairAt < 60000) return;
+    wheelRepairAt = now;
+    var targets = [];
+    for (var i = 0; i < state.history.length && targets.length < 8; i++) {
+      var h = state.history[i];
+      if (!h || !h.startTs || !h.tableNo) continue;
+      targets.push(h);
+    }
+    if (!targets.length) return;
+    var byDay = {};
+    targets.forEach(function (h) {
+      var day = bizDate(h.startTs);
+      (byDay[day] = byDay[day] || []).push(h);
+    });
+    Object.keys(byDay).forEach(function (day) {
+      fetch(wheelUrl("wheelDraws/" + day) + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (rows) {
+        if (!rows || typeof rows !== "object") return;
+        var all = Object.keys(rows).map(function (k) { return rows[k]; }).filter(function (w) {
+          return w && w.id && !w.deleted;
+        });
+        var changed = false;
+        byDay[day].forEach(function (h) {
+          var ms = Number(h.startTs) || 0;
+          var mNo = Number(h.mergedTable) || 0;
+          var mS = Number(h.mergedStartTs) || 0;
+          var picked = all.filter(function (w) {
+            var ws = Number(w.sessionStart) || 0;
+            if (Number(w.table) === Number(h.tableNo) && ws === ms) return true;
+            if (mNo && mS && Number(w.table) === mNo && ws === mS) return true;
+            return false;
+          });
+          if (!picked.length) return;
+          picked.sort(function (a, b) { return String(a.at || "").localeCompare(String(b.at || "")); });
+          var have = Array.isArray(h.wheel) ? h.wheel.length : 0;
+          if (picked.length <= have) return;          // 已经关联过，不重复写
+          h.wheel = picked.map(mapWheel);
+          changed = true;
+          try { postToGoogle("records", [recordPayload(h)]); } catch (e) {}
+        });
+        if (changed) { try { renderHistory(); } catch (e) {} }
+      }).catch(function () {});
+    });
   }
   function wheelSummaryHtml(h) {
     var html = "";
     if (h.note) html += '<div class="rec-note">📝 ' + esc(h.note) + "</div>";
-    var w = Array.isArray(h.wheel) ? h.wheel[0] : null;
-    if (w) {
+    var arr = Array.isArray(h.wheel) ? h.wheel.filter(Boolean) : [];
+    if (!arr.length) return html;
+    if (arr.length === 1) {
+      var w = arr[0];
       var txt = "🎁 " + w.prize;
       if (w.kind === "voucher") txt += "（" + (w.holder || "未登记") + " · 到 " + (w.expiresOn || "12-31") + "）";
       html += '<div class="rec-wheel">' + esc(txt) + "</div>";
+    } else {
+      var parts = arr.map(function (x) {
+        return x.prize + (x.kind === "voucher" ? "（" + (x.holder || "未登记") + "）" : "");
+      });
+      html += '<div class="rec-wheel">🎁 本场抽奖 ' + arr.length + ' 次：' + esc(parts.join("、")) + "</div>";
     }
     return html;
   }
   function renderHistory() {
+    try { repairWheelRecords(); } catch (e) {}
     var wrap = document.getElementById("historyWrap");
     if (!state.history.length) { wrap.innerHTML = '<div class="empty">暂无结算记录</div>'; return; }
 
@@ -7695,7 +7783,7 @@ body.dark .rec-wheel { color:#86efac; }
         rows += "<tr>" +
           '<td style="white-space:nowrap;font-size:13px;color:var(--muted);">' + esc(timeTxt) +
             (h.note ? '<div class="cell-note">📝 ' + esc(h.note) + "</div>" : "") +
-            (Array.isArray(h.wheel) && h.wheel[0] ? '<div class="cell-note" style="color:var(--green-dark);">🎁 ' + esc(h.wheel[0].prize) + "</div>" : "") +
+            (Array.isArray(h.wheel) && h.wheel.length ? '<div class="cell-note" style="color:var(--green-dark);">🎁 ' + esc(h.wheel.length > 1 ? ("抽奖 " + h.wheel.length + " 次") : h.wheel[0].prize) + "</div>" : "") +
           "</td>" +
           '<td style="font-weight:700;">' + esc((h.tableNo != null) ? h.tableNo : h.name) + "</td>" +
           '<td style="font-size:13px;color:var(--muted);">' + esc(hours) + "</td>" +
@@ -9712,6 +9800,7 @@ body.dark .rec-wheel { color:#86efac; }
       balanceUsed: use,
       memberUsed: memberSum,
       mergedTable: mg ? mg.no : "",
+      mergedStartTs: mg ? (Number(mg.table && mg.table.sessionStart) || 0) : 0,
       mergedSum: mgSum,
       time: new Date().toLocaleString("zh-CN"),
       range: fmtHM(settleData.startTs) + " – " + fmtHM(settleData.endTs),

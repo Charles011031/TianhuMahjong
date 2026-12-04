@@ -128,10 +128,20 @@ const EXPIRES_ON = "2026-12-31";
 const PRIZES = ["送4瓶饮料", "免一个小时台费", "台费8.8折券", "小礼品", "台费6.6折券", "任选两份零食"];
 
 function pad2(n) { return ("0" + n).slice(-2); }
+// ★ v3.64.5：营业日起算跟随系统设置（settings/set_bizStart），默认 08:00
+let bizStartMin = 8 * 60;
+function loadBizStart() {
+  return cloudGet("settings/set_bizStart").then(function (row) {
+    const v = row && row.value != null ? String(row.value).trim() : "";
+    const m = v.match(/^(\d{1,2}):(\d{2})$/);
+    if (m) bizStartMin = Math.min(23 * 60 + 59, Math.max(0, Number(m[1]) * 60 + Number(m[2])));
+    return bizStartMin;
+  }).catch(function () { return bizStartMin; });
+}
 function bizDate(ts) {
   const d = new Date(ts);
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  if (d.getHours() < 8) day.setDate(day.getDate() - 1);
+  if (d.getHours() * 60 + d.getMinutes() < bizStartMin) day.setDate(day.getDate() - 1);
   return day.getFullYear() + "-" + pad2(day.getMonth() + 1) + "-" + pad2(day.getDate());
 }
 function dayOffset(days) {
@@ -367,15 +377,18 @@ function syncLinkedRec(rec) {
   if (!rec.linkedRec) return;
   cloudGet("records/" + rec.linkedRec).then(function (linked) {
     if (!linked || !Array.isArray(linked.wheel)) return;
-    let hit = false;
+    if (rec.deleted) {
+      // 软删：从结算记录的抽奖快照里移除这一条
+      linked.wheel = linked.wheel.filter(function (it) { return !it || String(it.drawId) !== String(rec.id); });
+      return cloudPut("records/" + rec.linkedRec, linked);
+    }
     linked.wheel = linked.wheel.map(function (it) {
       if (it && String(it.drawId) === String(rec.id)) {
-        hit = true;
         return { drawId: rec.id, t: hmOf(rec), prize: rec.prize, kind: rec.kind, holder: holderText(rec).replace(/^⚠️ /, ""), expiresOn: rec.expiresOn || "", status: statusOf(rec) };
       }
       return it;
     });
-    if (hit) return cloudPut("records/" + rec.linkedRec, linked);
+    return cloudPut("records/" + rec.linkedRec, linked);
   }).catch(function () {});
 }
 function claim(id) {
@@ -549,7 +562,7 @@ if (backLink) {
 }
 
 setStaff(staffActive());
-refresh();
+loadBizStart().then(function () { refresh(); });
 setInterval(function () { if (document.visibilityState === "visible") refresh(); }, 30000);
 </script>
 </html>

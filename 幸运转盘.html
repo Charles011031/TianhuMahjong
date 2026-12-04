@@ -216,10 +216,20 @@ function syncFromCloud() {
 
 // ===== 抽奖记录：桌号 / 场次 / 每桌每场一次 / 留用券登记 / 员工模式 =====
 function pad2(n) { return ("0" + n).slice(-2); }
+// ★ v3.64.5：营业日起算跟随系统设置（settings/set_bizStart），默认 08:00
+let bizStartMin = 8 * 60;
+function loadBizStart() {
+  return cloudGet("settings/set_bizStart").then(function (row) {
+    const v = row && row.value != null ? String(row.value).trim() : "";
+    const m = v.match(/^(\d{1,2}):(\d{2})$/);
+    if (m) bizStartMin = Math.min(23 * 60 + 59, Math.max(0, Number(m[1]) * 60 + Number(m[2])));
+    return bizStartMin;
+  }).catch(function () { return bizStartMin; });
+}
 function bizDate(ts) {
   const d = new Date(ts);
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  if (d.getHours() < 8) day.setDate(day.getDate() - 1);
+  if (d.getHours() * 60 + d.getMinutes() < bizStartMin) day.setDate(day.getDate() - 1);
   return day.getFullYear() + "-" + pad2(day.getMonth() + 1) + "-" + pad2(day.getDate());
 }
 function genId() {
@@ -597,7 +607,7 @@ staffChip.hidden = !staffMode;
 button.disabled = false;
 edit.disabled = false;
 renderSessionMeta();
-loadStaffPin().then(function () {
+loadStaffPin().then(loadBizStart).then(function () {
   return refreshPageState();
 }).then(function () {
   wheelReady = true;
