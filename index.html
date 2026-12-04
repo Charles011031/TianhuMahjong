@@ -6170,7 +6170,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.64.1";
+  var APP_VER = "v3.64.2";
   var APP_DATE = "2026-12-05";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6182,6 +6182,10 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.64.2", date: "2026-12-05", sum: "抽奖弹窗只能点关闭才关", items: [
+      "调整 系统内抽奖弹窗点遮罩空白处不再自动关闭，按 Esc 也不关，只有右上 ✕ 或转盘页「关闭退回系统」才关闭，避免误触把正在抽的弹窗关掉",
+      "测试 本地验证遮罩点击与 Esc 不关闭、✕ 与转盘页关闭生效"
+    ] },
     { ver: "v3.64.1", date: "2026-12-05", sum: "抽奖改系统内弹窗，修退出员工模式", items: [
       "调整 系统顶部「🎰 抽奖」不再新开标签页，改成系统内弹窗（iframe 加载幸运转盘.html），打开时只有一张桌在计时会自动带桌号与场次，转盘页「关闭退回系统」在弹窗里改成关闭弹窗",
       "修复 转盘页「退出员工模式」按钮点了徽标不消失（`hidden` 被 `display:inline-flex` 覆盖），补全局 `[hidden]{display:none!important}`",
@@ -6259,11 +6263,6 @@ body.dark .rec-wheel { color:#86efac; }
       "调整 切换分类不影响已勾内容与加入账单金额",
       "测试 本地验证三个分类切换、售罄过滤、已勾保留"
     ] },
-    { ver: "v3.61.7", date: "2026-11-30", sum: "客人账单显示系统挂账的零食", items: [
-      "新增 客人账单与合计包含系统端给这桌挂的零食（`baseExtras`），与客人自己勾的合并显示，同名的数量相加",
-      "调整 报付清单也包含挂账零食，主系统待对账能看到完整明细",
-      "修复 客人账单之前只算客人自己勾的零食，系统挂账的看不到、也不计价"
-    ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
 
@@ -6338,7 +6337,8 @@ body.dark .rec-wheel { color:#86efac; }
     }
     entry.addEventListener("click", function (e) { e.preventDefault(); openWheel(); });
     if (close) close.addEventListener("click", function () { dlg.close(); });
-    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    // ★ v3.64.2：点弹窗外（遮罩）不自动关闭，按 Esc 也不关，只有 ✕ / 转盘页关闭才关
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); });
     window.addEventListener("message", function (e) {
       if (e.data === "close-wheel" && dlg.open) dlg.close();
     });
