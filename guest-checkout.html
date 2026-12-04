@@ -1437,7 +1437,11 @@
       snackMode: mode === "member" ? S.snackMode : "",
       status: "wait",
       createdAt: Date.now(),
-      bizDate: fmtDate(Date.now()),
+      // ★ 营业日不在这里算：客人页不知道店里「营业日起算」是几点（现在配的是 06:00），
+      //   写「结算那一刻的真实日期」会把凌晨场次记到第二天营业额
+      //   （用户实测：23:04 开台、次日 05:47 结账，记成了 12-05 的营业额）。
+      //   统一由主系统按开台时间算营业日，这里留空。
+      bizDate: "",
       source: "guest",
       receipt: S.receipt || "",
       demo: DEMO
