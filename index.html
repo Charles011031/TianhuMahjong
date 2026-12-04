@@ -3211,6 +3211,27 @@ body.dark .wheel-entry-card a { color:#86efac; }
 body.dark .wheel-entry-card a span { color:#8b9aa5; }
 body.dark .rec-note { color:#fbbf24; }
 body.dark .rec-wheel { color:#86efac; }
+
+/* ===== v3.64.1：抽奖弹窗（系统内 iframe） ===== */
+.wheel-dialog {
+  padding: 0; border: 0; border-radius: 20px; overflow: hidden;
+  width: min(100vw, 480px); height: min(92vh, 900px); max-height: 92vh;
+  display: flex; flex-direction: column;
+}
+.wheel-dialog:not([open]) { display: none; }
+.wheel-dialog::backdrop { background: rgba(0,0,0,.62); }
+.wheel-dialog-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; background: #123d32; color: #fff4d6; font-size: 14px;
+}
+.wheel-dialog-head button {
+  border: 0; background: transparent; color: #fff4d6; font-size: 18px;
+  cursor: pointer; padding: 2px 8px; line-height: 1;
+}
+.wheel-dialog iframe { width: 100%; flex: 1; border: 0; display: block; background: #0b241c; }
+@media (max-width: 560px) {
+  .wheel-dialog { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
+}
 </style>
 </head>
 <body>
@@ -3246,9 +3267,9 @@ body.dark .rec-wheel { color:#86efac; }
     </div>
     <!-- ★ 幸运转盘（临时活动）：顶部正中间，点开新标签页；奖项和概率全店共享 -->
     <div class="wheel-entry">
-      <a class="wheel-entry-btn" id="wheelEntry" href="幸运转盘.html" target="_blank" rel="noopener" title="打开幸运转盘（临时活动 · 奖项和概率全店共享）">
+      <button type="button" class="wheel-entry-btn" id="wheelEntry" title="打开幸运转盘（弹窗 · 奖项和概率全店共享）">
         <span class="wheel-entry-ico" aria-hidden="true">🎰</span><span>抽奖</span>
-      </a>
+      </button>
     </div>
     <div class="settings" id="settingsPanel" hidden>
       <div class="rate-box">
@@ -3290,6 +3311,11 @@ body.dark .rec-wheel { color:#86efac; }
 
     </div>
   </header>
+
+  <dialog id="wheelDialog" class="wheel-dialog" aria-label="幸运转盘">
+    <div class="wheel-dialog-head"><b>🎰 幸运转盘</b><button type="button" id="wheelClose" aria-label="关闭抽奖">✕</button></div>
+    <iframe id="wheelFrame" title="幸运转盘" src="about:blank"></iframe>
+  </dialog>
 
   <nav class="tabs">
     <button class="tab active" data-tab="tables"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M9.5 8.5h5M9.5 12h5M9.5 15.5h5"/></svg>桌台计时</button>
@@ -6144,7 +6170,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.64.0";
+  var APP_VER = "v3.64.1";
   var APP_DATE = "2026-12-05";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6156,6 +6182,11 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.64.1", date: "2026-12-05", sum: "抽奖改系统内弹窗，修退出员工模式", items: [
+      "调整 系统顶部「🎰 抽奖」不再新开标签页，改成系统内弹窗（iframe 加载幸运转盘.html），打开时只有一张桌在计时会自动带桌号与场次，转盘页「关闭退回系统」在弹窗里改成关闭弹窗",
+      "修复 转盘页「退出员工模式」按钮点了徽标不消失（`hidden` 被 `display:inline-flex` 覆盖），补全局 `[hidden]{display:none!important}`",
+      "测试 本地验证弹窗打开关闭、员工模式进出与抽奖记录写入"
+    ] },
     { ver: "v3.64.0", date: "2026-12-05", sum: "抽奖按场次留痕，加员工模式与留用券登记", items: [
       "新增 每次抽奖写 Firebase `wheelDraws/<营业日>/<id>`，记录时间、桌号、开台时间（场次）、奖项、六格快照与持券人",
       "新增 每桌每场只能抽一次，抽过即锁，转盘页显示「本场已抽：奖项」",
@@ -6233,11 +6264,6 @@ body.dark .rec-wheel { color:#86efac; }
       "调整 报付清单也包含挂账零食，主系统待对账能看到完整明细",
       "修复 客人账单之前只算客人自己勾的零食，系统挂账的看不到、也不计价"
     ] },
-    { ver: "v3.61.6", date: "2026-11-30", sum: "客人勾零食分零食饮料、售罄隐藏", items: [
-      "调整 客人勾选零食饮料页按「零食 / 饮料」分组显示，商品分类兼容主系统 `snack` / `drink` 与旧中文值",
-      "调整 售罄商品不再显示（已经勾了的保留，方便减掉）",
-      "测试 本地验证分组、售罄过滤与加减数量"
-    ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
 
@@ -6282,8 +6308,41 @@ body.dark .rec-wheel { color:#86efac; }
     if (f) f.textContent = APP_VER + " · " + APP_DATE;
     // ★ 幸运转盘链接带上版本号：否则 GitHub Pages 的 10 分钟缓存会让人看到旧转盘页
     var we = document.getElementById("wheelEntry");
-    if (we) we.href = "幸运转盘.html?v=" + encodeURIComponent(APP_VER);
+    if (we) we.setAttribute("data-wheel-ver", APP_VER);
   }
+
+  // ★ v3.64.1：抽奖不再新开一页，改成系统内弹窗（iframe 加载幸运转盘.html）
+  //   弹窗打开时如果正好只有一张桌在计时，自动带上桌号 + 开台时间，员工不用再选。
+  (function initWheelDialog() {
+    var entry = document.getElementById("wheelEntry");
+    var dlg = document.getElementById("wheelDialog");
+    var frame = document.getElementById("wheelFrame");
+    var close = document.getElementById("wheelClose");
+    if (!entry || !dlg || !frame) return;
+    function buildSrc() {
+      var src = "幸运转盘.html?v=" + encodeURIComponent(APP_VER);
+      try {
+        var running = [];
+        for (var k in state.tables) {
+          if (!state.tables.hasOwnProperty(k)) continue;
+          var t = state.tables[k];
+          if (t && t.status === "running") running.push({ no: k, s: Number(t.sessionStart) || 0 });
+        }
+        if (running.length === 1) src += "&t=" + running[0].no + "&s=" + running[0].s;
+      } catch (e) {}
+      return src;
+    }
+    function openWheel() {
+      try { frame.src = buildSrc(); } catch (e) {}
+      if (!dlg.open) dlg.showModal();
+    }
+    entry.addEventListener("click", function (e) { e.preventDefault(); openWheel(); });
+    if (close) close.addEventListener("click", function () { dlg.close(); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    window.addEventListener("message", function (e) {
+      if (e.data === "close-wheel" && dlg.open) dlg.close();
+    });
+  })();
 
   // ---------- 📋 更新日志弹窗（点顶部 / 底部版本号打开） ----------
   //  数据 APP_CHANGELOG 由 工具/生成更新日志.py 从 README 自动生成，别手改；
