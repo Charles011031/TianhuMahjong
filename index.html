@@ -6198,7 +6198,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.65.2";
+  var APP_VER = "v3.65.3";
   var APP_DATE = "2026-12-05";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6210,6 +6210,14 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.65.3", date: "2026-12-05", sum: "自助结账余额刷新与扣款失败提示", items: [
+      "修复 客人页会员余额会过期，页面挂在手机上过夜后余额是旧数，照着旧余额扣款会把会员卡算成虚高，现在进会员搜索和真正扣款前都会刷新一次会员名单，60 秒内不重复拉",
+      "修复 扣款写云端失败被静默吞掉，卡里没扣成客人照样往下走、店员按实扣入账就少收钱，现在写失败会回滚余额并提示「请再点一次」，还加了忙锁防连点",
+      "修复 只有占位行（没流水、余额是手工设的）的会员在客人页显示 $0，现在一行金额都没有时沿用行里的余额，和主系统口径一致",
+      "修复 编辑或删除从云端拉回来的自助记录时按名字认会员，同名会员会认错人、退款退错卡，现在结算记录存 `memberId`，拉回来优先按 id 认，多人分账仍按名字",
+      "修复 自助扣款流水和结算记录之间没有关联，编辑记录退旧扣款只能靠金额和桌名猜，同金额会配错，现在入账后按会员、金额、桌名自动回填 `recId`",
+      "测试 集成测试新增「自助结账 6 条硬约束」静态检查，界面测试全通过，客人页三条结账路径回归正常"
+    ] },
     { ver: "v3.65.2", date: "2026-12-05", sum: "抽奖记录对账修正：营业日、多条与补关联", items: [
       "修复 转盘页与抽奖记录页的营业日写死 08:00，改为读系统「营业日起算」（当前 06:00），与结算口径一致",
       "修复 员工模式给一桌补抽多条时结算记录只保留最后一条，改为按场次汇总全部抽奖写进结算记录并显示「本场抽奖 N 次」",
@@ -6296,11 +6304,6 @@ body.dark .rec-wheel { color:#86efac; }
     { ver: "v3.61.14", date: "2026-11-30", sum: "二维码弹窗改成打印页卡片样式", items: [
       "调整 底部「二维码」弹窗改用和打印页一致的卡片：虚线边框、店名、桌号大字、二维码、底部提示，总码独占第一行",
       "测试 本地验证 7 张卡片显示正常"
-    ] },
-    { ver: "v3.61.13", date: "2026-11-30", sum: "底部加二维码按钮，弹出七张码", items: [
-      "新增 页面底部工具栏「二维码」按钮，点开弹出总码与 6 张桌码，点图片看大图、手机上长按保存",
-      "新增 弹窗底部「打开打印页」直达 A4 打印页面",
-      "测试 本地验证弹窗、7 张图加载、总码独占第一行、点图放大"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -7086,6 +7089,44 @@ body.dark .rec-wheel { color:#86efac; }
     }
     return out;
   }
+  // ★ v3.65.2：自助结账入账后，给客人页先扣的那条会员流水补上 recId。
+  //   客人页扣款时结算记录还不存在，所以那条流水没有 recId；不补的话，
+  //   以后编辑/删除这条记录，退旧扣款只能靠「金额 + 桌名 + 日期」猜（同金额会配错）。
+  function linkGuestMemberTxn(g, rec) {
+    try {
+      if (!g || !rec || rec.demo || g.demo) return;
+      if (!g.memberId) return;
+      var used = round2(Number(g.memberBalanceUsed != null ? g.memberBalanceUsed : (g.memberFare || 0)) || 0);
+      if (used <= 0.005) return;
+      if (typeof fbRestUrl !== "function") return;      // 表格版没有 Firebase，不做
+      var url = fbRestUrl("memberRows");
+      if (!url) return;
+      var tname = String(g.tableName || ((g.tableNo || "") + " 号桌")).replace(/\s+/g, "");
+      fetch(url, { cache: "no-store" }).then(function (r) {
+        return r.ok ? r.json() : null;
+      }).then(function (rows) {
+        if (!rows) return;
+        var keys = Object.keys(rows), best = null, bestTs = -1;
+        for (var i = 0; i < keys.length; i++) {
+          var r0 = rows[keys[i]];
+          if (!r0 || String(r0.memberId || "") !== String(g.memberId)) continue;
+          if (r0.recId) continue;                                   // 已经关联过
+          if (!r0.deductDate) continue;
+          if (Math.abs((Number(r0.deductAmount) || 0) - used) > 0.005) continue;
+          var note = String(r0.note || "").replace(/\s+/g, "");
+          if (note && tname && note.indexOf(tname) < 0) continue;    // 同一会员别的桌别晚的账
+          var t = Date.parse(String(r0.deductDate) + "T" + String(r0.deductTime || "00:00") + ":00");
+          if (isNaN(t)) t = 0;
+          if (t && Date.now() - t > 48 * 3600 * 1000) continue;     // 只补最近两天
+          if (t >= bestTs) { best = r0; bestTs = t; }
+        }
+        if (!best) return;
+        best.recId = rec.id || "";
+        postToGoogle("memberRows", [best]);                          // 整行回写（带上 recId）
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function guestPayConfirm(g) {
     if (!g) return;
     var isMem = g.mode === "member";
@@ -7179,6 +7220,7 @@ body.dark .rec-wheel { color:#86efac; }
     } else {
       try { postToGoogle("records", [recordPayload(rec)]); } catch (e) {}
       try { postDelete("guestPay", g.id); } catch (e) {}
+      try { linkGuestMemberTxn(g, rec); } catch (e) {}
       try { if (typeof pushTableStates === "function") pushTableStates(); } catch (e) {}
     }
     logOp("自助结账入账", (g.tableName || (g.tableNo + " 号桌")) + "　实收 " + fmtMoney(collected) +
@@ -12446,6 +12488,8 @@ body.dark .rec-wheel { color:#86efac; }
       grand: rec.grand != null ? rec.grand : "",
       payType: rec.payType === "cash" ? "现金" : (rec.payType === "rmb" ? "人民币" : (rec.payType === "mixed" ? "混合" : "刷卡")),
       memberName: rec.memberName || "",
+      // ★ v3.65.2：会员 id 也存（以前只存名字 → 拉回来同名会员会认错人，退款可能退错卡）
+      memberId: rec.memberId || "",
       balanceUsed: rec.balanceUsed || 0,
       collected: rec.collected != null ? rec.collected : (rec.grand != null ? rec.grand : ""),
       rmbActual: rec.rmbActual || 0,
@@ -13924,10 +13968,11 @@ function pullTableStates() {
       grand: grand,
       payType: (r.payType === "现金" || r.payType === "cash") ? "cash" : ((r.payType === "人民币" || r.payType === "rmb") ? "rmb" : ((r.payType === "混合" || r.payType === "mixed") ? "mixed" : "card")),
       memberName: r.memberName ? String(r.memberName) : "",
+      memberId: r.memberId ? String(r.memberId) : "",
       balanceUsed: numOr(r.balanceUsed, 0),
       collected: numOr(r.collected, grand - numOr(r.balanceUsed, 0)),
       rmbActual: numOr(r.rmbActual, 0),
-      parts: textToParts(r.payDetail),     // 解析回分账明细（老数据没有 → null）
+      parts: textToParts(r.payDetail, r.memberId),     // 解析回分账明细（老数据没有 → null；带 id 好认人）
       // ★ 桌上挂了哪些零食 —— 必须解析回来 ✗ 否则同步一圈就丢了 ✗✓✓
       //   两个来源：本机存的本来就是数组 ✗ 云/表格拉回来的是字符串 ✓
       extras: (function () {
@@ -21631,7 +21676,7 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
     }
     return out.join(" ｜ ");
   }
-  function textToParts(txt) {
+  function textToParts(txt, hintMemId) {
     if (!txt || typeof txt !== "string") return null;
     var segs = String(txt).split("｜"), parts = [];
     for (var i = 0; i < segs.length; i++) {
@@ -21666,6 +21711,18 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
                    // ★ v3.32.3：从文本里把渠道认回来（没有括号 = 默认微信/现金）
                    rmbChannel: (payType === "rmb" && who === "支付宝") ? "alipay" : "",
                    cashChannel: (payType === "cash" && who === "转账") ? "transfer" : "" });
+    }
+    // ★ v3.65.2：云端记录带了会员 id 时优先按 id 认（同名会员不会认错人，
+    //   会员被改名了也对得上）。只在有唯一一笔会员扣款时套用，多人的记录仍按名字。
+    if (hintMemId) {
+      var memParts = [];
+      for (var q = 0; q < parts.length; q++) if (parts[q].payType === "member") memParts.push(parts[q]);
+      if (memParts.length === 1) {
+        memParts[0].memberId = String(hintMemId);
+        var hm = null;
+        try { hm = findMember(String(hintMemId)); } catch (e) {}
+        if (hm && hm.name) memParts[0].memberName = hm.name;
+      }
     }
     return parts.length ? parts : null;
   }

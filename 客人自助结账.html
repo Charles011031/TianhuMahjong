@@ -293,6 +293,8 @@
     stopTs: 0,
     mode: "", member: null, snackMode: "",
     memberUsed: 0,            // 会员卡实际扣了多少（余额不够时 < 台费，剩下的转账）
+    membersAt: 0,             // 会员名单 / 余额是什么时候拉的（页面挂久了余额会过期）
+    busyDeduct: false,
     payAud: 0, payCh: "", receipt: "", syncedExtras: [], goodsFilter: "all",
     stockCache: {}, syncedCart: {},
     busy: false,
@@ -425,19 +427,21 @@
       var x = keyOf(a), y = keyOf(b);
       return x < y ? -1 : (x > y ? 1 : 0);
     });
-    var run = 0, broke = false, liveN = 0, stored = 0;
+    var run = 0, broke = false, liveN = 0, stored = 0, hasAmt = false;
     list.forEach(function (r) {
       liveN++;
       var pay = num(r.payAmount, null), cred = num(r.creditedAmount, null),
           ded = num(r.deductAmount, null), adj = num(r.adjustAmount, null);
-      if (pay != null || cred != null) run = round2(run + (cred != null ? cred : pay));
-      else if (adj != null) run = round2(run + adj);
-      else if (ded != null) run = round2(run - ded);
+      if (pay != null || cred != null) { run = round2(run + (cred != null ? cred : pay)); hasAmt = true; }
+      else if (adj != null) { run = round2(run + adj); hasAmt = true; }
+      else if (ded != null) { run = round2(run - ded); hasAmt = true; }
       var b = num(r.balance, null);
       if (b != null) stored = b;
       if (run < -0.005) broke = true;               // 算出负数 = 流水有缺口，别信累加
     });
-    if (!liveN || broke || Math.abs(run - stored) < 1) return round2(stored);
+    // ★ 一行金额都没有（只有占位行、余额是手工设的）→ 直接用行里的余额，
+    //   不能返回累加出来的 0（主系统对「没有流水的会员」也是保留原余额）
+    if (!liveN || !hasAmt || broke || Math.abs(run - stored) < 1) return round2(stored);
     return round2(run);
   }
 
@@ -575,6 +579,19 @@
     return out;
   }
 
+  // ★ 会员名单 / 余额只在打开页面时拉过一次：页面挂在手机上过夜后余额就是旧数，
+  //   照着旧余额扣款会把会员卡算成「虚高」（主系统重算遇到缺口时又会采用行里那个数）。
+  //   所以进会员搜索、以及真正扣款之前，确认数据够新；拉不到就用旧数据继续，别把客人卡死。
+  function refreshMembers(maxAgeMs) {
+    if (DEMO) return Promise.resolve(true);
+    if (S.membersAt && Date.now() - S.membersAt < (maxAgeMs || 0)) return Promise.resolve(true);
+    return fbGet("memberRows").then(function (rows) {
+      S.members = parseMembers(rows);
+      S.membersAt = Date.now();
+      return true;
+    }).catch(function () { return false; });
+  }
+
   function loadData() {
     if (DEMO) {
       S.rate = 16; S.fx = 4.72; S.feeRate = 1.2;
@@ -584,6 +601,7 @@
       var mg0 = localGoods(), mm0 = localMembers();
       S.goods = mg0.length ? mg0 : DEFAULT_GOODS.slice();
       S.members = mm0.length ? mm0 : DEFAULT_MEMBERS.slice();
+      S.membersAt = Date.now();
       S.tables = readLocalTables();
       var lt = tableFromLocal(localTable());
       if (lt) {
@@ -613,6 +631,7 @@
         cacheInventory(res[2]);
         S.goods = parseGoods(res[2]);
         S.members = parseMembers(res[3]);
+        S.membersAt = Date.now();
         S.step = needOpen() ? "open" : "bill";
         restoreStep();
         render();
@@ -1209,7 +1228,15 @@
     resume: function () { doResume(); },
     mode: function (ds) {
       S.mode = ds.ch;
-      if (ds.ch === "member") { S.step = "memberPick"; render(); return; }
+      if (ds.ch === "member") {
+        S.step = "memberPick"; render();
+        refreshMembers(0).then(function (ok) {
+          if (!ok || S.step !== "memberPick") return;
+          var inp = document.getElementById("memSearch");
+          if (!inp || !inp.value) render();      // 名单里可能多了新会员；客人已经在搜就别打断
+        });
+        return;
+      }
       S.snackMode = "";
       S.payAud = billTotal();
       S.payCh = ds.ch;
@@ -1220,7 +1247,29 @@
       if (S.member) { S.step = "memberConfirm"; render(); }
     },
     reselect: function () { S.step = "memberPick"; render(); },
-    deduct: function () { doDeduct().then(function () { doAfterMember(); }); },
+    deduct: function () {
+      if (S.busyDeduct) return;
+      S.busyDeduct = true;
+      var btn = document.querySelector('[data-act="deduct"]');
+      if (btn) { btn.disabled = true; btn.textContent = "正在扣会员卡…"; }
+      doDeduct().then(function (ok) {
+        S.busyDeduct = false;
+        if (ok === "gone") {                      // 店员刚把这个会员删了
+          toast("这个会员刚被店里删掉了，请重新搜一次");
+          S.member = null; S.step = "memberPick"; render(); return;
+        }
+        if (ok === false) {                       // 写云端失败：卡里没扣成，不能往下走
+          toast("网络不好，会员卡没扣成功，请再点一次");
+          render();
+          return;
+        }
+        doAfterMember();
+      }).catch(function () {
+        S.busyDeduct = false;
+        toast("网络不好，会员卡没扣成功，请再点一次");
+        render();
+      });
+    },
     // ★ 会员卡扣完还不够：剩下的（差额 + 零食）选渠道转账
     restMode: function (ds) { S.snackMode = ds.ch; S.payAud = payDue(); S.payCh = ds.ch; S.step = "pay"; render(); },
     snackMode: function (ds) { S.snackMode = ds.ch; S.payAud = cartTotal(); S.payCh = ds.ch; S.step = "pay"; render(); },
@@ -1383,28 +1432,43 @@
 
   function memberRowId() { return "g_" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
 
+  // 返回 true = 扣款成功（或本来就不用扣）；false = 写云端失败，需要客人重试
   function doDeduct() {
-    if (!S.member) return Promise.resolve();
-    if (S.memberUsed > 0.005) return Promise.resolve();      // 已经扣过了（连点两下也不会扣两次）
+    if (!S.member) return Promise.resolve(true);
+    if (S.memberUsed > 0.005) return Promise.resolve(true);   // 已经扣过了（连点两下也不会扣两次）
     var fare = round2(fareOf());
-    if (fare <= 0) return Promise.resolve();
-    var bal = round2(Number(S.member.bal) || 0);
-    // ★ 余额不够扣全额台费 → 扣完卡里所有的钱（余额扣到 0，不会扣成负数），剩下的让客人转账
-    var amt = bal >= fare - 0.005 ? fare : Math.max(0, bal);
-    S.memberUsed = round2(amt);
-    if (S.memberUsed <= 0.005) { S.memberUsed = 0; return Promise.resolve(); }   // 卡里本来就没钱：不写扣款流水
-    var row = {
-      id: memberRowId(), memberId: S.member.id, name: S.member.name, phone: S.member.phone || "",
-      sid: S.member.sid || "",
-      rechargeDate: "", payAmount: "", creditedAmount: "",
-      deductDate: fmtDate(Date.now()), deductTime: fmtHM(Date.now()),
-      deductAmount: amt, balance: round2(bal - amt),
-      note: "台费 · " + S.tableName + " · 凌晨自助" + (amt < fare - 0.005 ? "（余额不足，扣完）" : ""),
-      deleted: ""
-    };
-    S.member.bal = round2(bal - amt);
-    if (DEMO) return Promise.resolve();
-    return fbWrite("memberRows/" + row.id, row).catch(function () {});
+    if (fare <= 0) return Promise.resolve(true);
+    // ★ 扣款前先确认会员余额是新的：页面挂久了余额可能过期，照着旧数扣会把卡算成虚高
+    return refreshMembers(60000).then(function () {
+      if (!DEMO) {
+        var fresh = S.members.filter(function (m) { return m.id === S.member.id; })[0];
+        if (!fresh) return "gone";                            // 店员刚把这个会员删了
+        S.member.bal = round2(Number(fresh.bal) || 0);
+      }
+      var bal = round2(Number(S.member.bal) || 0);
+      // 余额不够扣全额台费 → 扣完卡里所有的钱（余额扣到 0，不会扣成负数），剩下的让客人转账
+      var amt = bal >= fare - 0.005 ? fare : Math.max(0, bal);
+      S.memberUsed = round2(amt);
+      if (S.memberUsed <= 0.005) { S.memberUsed = 0; return true; }   // 卡里本来就没钱：不写扣款流水
+      var row = {
+        id: memberRowId(), memberId: S.member.id, name: S.member.name, phone: S.member.phone || "",
+        sid: S.member.sid || "",
+        rechargeDate: "", payAmount: "", creditedAmount: "",
+        deductDate: fmtDate(Date.now()), deductTime: fmtHM(Date.now()),
+        deductAmount: amt, balance: round2(bal - amt),
+        note: "台费 · " + S.tableName + " · 凌晨自助" + (amt < fare - 0.005 ? "（余额不足，扣完）" : ""),
+        deleted: ""
+      };
+      S.member.bal = round2(bal - amt);
+      if (DEMO) return true;
+      // ★ 写失败不能悄悄吞掉：卡里没扣成却让客人往下走，店员按「实扣」入账就会少收钱
+      return fbWrite("memberRows/" + row.id, row).then(function () { return true; })
+        .catch(function () {
+          S.member.bal = bal;          // 还原，让客人可以重试
+          S.memberUsed = 0;
+          return false;
+        });
+    });
   }
 
   function doAfterMember() {
