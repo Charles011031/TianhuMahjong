@@ -3199,6 +3199,18 @@
 .qr-cell.total .qc-total-info { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
 .qr-cell.total .qc-no { font-size: 30px; }
 .qr-cell.total .qc-tip { font-size: 12.5px; }
+
+/* ===== v3.64.0：抽奖记录关联（结算记录卡） ===== */
+.rec-note { font-size:12px; color:#8a6d3b; margin:3px 0 0; line-height:1.5; }
+.rec-wheel { font-size:12px; color:#145a3a; margin:1px 0 0; line-height:1.5; }
+.wheel-entry-card { margin-top:12px; background:#fff; border:1px solid #e2e8e5; border-radius:12px; padding:10px 14px; font-size:13.5px; font-weight:700; }
+.wheel-entry-card a { display:flex; align-items:center; justify-content:space-between; color:#145a3a; text-decoration:none; }
+.wheel-entry-card a span { color:#8a9690; font-weight:600; }
+body.dark .wheel-entry-card { background:#132a20; border-color:#23402f; }
+body.dark .wheel-entry-card a { color:#86efac; }
+body.dark .wheel-entry-card a span { color:#8b9aa5; }
+body.dark .rec-note { color:#fbbf24; }
+body.dark .rec-wheel { color:#86efac; }
 </style>
 </head>
 <body>
@@ -3266,6 +3278,13 @@
         <div class="input-wrap">
           <input type="text" id="bizStart" class="time-input" placeholder="08:00" maxlength="5" inputmode="numeric" style="width:64px;">
           <span class="cur">点</span>
+        </div>
+      </div>
+      <div class="rate-box">
+        <label>员工模式 PIN</label>
+        <div class="input-wrap">
+          <input type="text" id="staffPinInput" placeholder="8888" maxlength="6" inputmode="numeric" style="width:76px;">
+          <span class="cur">4~6 位</span>
         </div>
       </div>
 
@@ -4833,6 +4852,7 @@
               "appId": "1:158535277656:web:36842265d71f67aa5a7e2d"
       },   // Firebase 配置（内置，用户不用粘贴）
       fbPath: "tianhu-3ib4hdz526dyjp", fbSeeded: false,   // 数据路径密钥（随机串）+ 是否已上传过本机数据
+      staffPin: "8888",
       // ★ 汇率加点%（v3.43.0 起【自动学习】✓）
       //   原来固定 0.33%（10-20 单日实测黄金会员）✗ 但 16 天对照数据平均偏低 0.161%
       //   现在：默认按 fxLog 最近 30 条「支付宝价 ÷ 市场价」的中位数算（默认 0.45%）
@@ -4948,6 +4968,7 @@
       if (s.tables.hasOwnProperty(tk) && typeof s.tables[tk].fine !== "number") s.tables[tk].fine = 0;
     }
     if (typeof s.autoSyncMin !== "number") s.autoSyncMin = 5;
+    if (typeof s.staffPin !== "string" || !/^\d{4,6}$/.test(s.staffPin)) s.staffPin = "8888";
     if (!Array.isArray(s.opLogs)) s.opLogs = [];
     if (typeof s.localKeepMonths !== "number" || s.localKeepMonths < 0) s.localKeepMonths = 12;
     if (typeof s.dayRate !== "number") s.dayRate = 16;
@@ -6123,8 +6144,8 @@
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.63.0";
-  var APP_DATE = "2026-12-03";
+  var APP_VER = "v3.64.0";
+  var APP_DATE = "2026-12-05";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
   // ============================================================
@@ -6135,6 +6156,16 @@
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.64.0", date: "2026-12-05", sum: "抽奖按场次留痕，加员工模式与留用券登记", items: [
+      "新增 每次抽奖写 Firebase `wheelDraws/<营业日>/<id>`，记录时间、桌号、开台时间（场次）、奖项、六格快照与持券人",
+      "新增 每桌每场只能抽一次，抽过即锁，转盘页显示「本场已抽：奖项」",
+      "新增 抽中留用券（8.8 / 6.6 折）登记微信名或电话，有效期到 12-31，过期自动标灰、不能核销",
+      "新增 结算记录显示本场备注和本场抽奖（奖项 / 持券人 / 状态），结算时按「桌号 + 开台时间」自动关联并回写 `linkedRec`",
+      "新增 抽奖记录页 `抽奖记录.html`：今天 / 近 7 天 / 全部，按场次分组，标记已领 / 作废，导出 CSV",
+      "新增 员工模式：设置里设 4~6 位 PIN（默认 8888），输 PIN 后本机 30 分钟不限次数抽奖（记录标员工补抽），并可在记录页编辑 / 软删，修改写痕迹",
+      "调整 转盘页加桌号下拉（记住上次）、员工模式与抽奖记录入口，系统设置加「员工模式 PIN」，结算记录卡与表格显示备注 + 抽奖，统计页加抽奖记录入口",
+      "测试 集成与界面验证每场一次锁定、券登记、结算关联、员工模式编辑删除"
+    ] },
     { ver: "v3.63.0", date: "2026-12-03", sum: "结账可打台费折扣，修会员扣款退不回与删除复活", items: [
       "新增 结算弹窗加「台费折扣」，输入 8.8 或 88 都按 88% 算，快捷按钮默认 9.5 折至 8 折且可自定义增删，只打台费（本桌 + 合并桌），罚款、零食、上次未付不打折",
       "新增 折扣实时显示原价、折后与优惠额，并贯穿应收合计、台费 4 人分、按人分账、会员可抵上限、人民币账单、结算记录与群文案",
@@ -6206,12 +6237,6 @@
       "调整 客人勾选零食饮料页按「零食 / 饮料」分组显示，商品分类兼容主系统 `snack` / `drink` 与旧中文值",
       "调整 售罄商品不再显示（已经勾了的保留，方便减掉）",
       "测试 本地验证分组、售罄过滤与加减数量"
-    ] },
-    { ver: "v3.61.5", date: "2026-11-30", sum: "多设备扫码同步更快，别台结账会提示", items: [
-      "调整 客人页真实模式每 5 秒同步桌台，另一台设备开台、勾零食、停表 5 秒内跟上",
-      "调整 云端 extras 回来时先减掉本机已写的那份再当基础，另一台设备勾的零食不会重复显示",
-      "新增 检测到桌台已被别的设备或主系统结账时提示「这桌已经结过账了」并回到开台页",
-      "测试 本机模拟多设备流程验证"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -7350,6 +7375,61 @@
            esc(payChip(chipCls(payType), payLabelOf(payType), aud, rmb, who).txt) + "</span>";
   }
 
+  // ===== 抽奖记录关联（v3.64.0）=====
+  // 结算时按「桌号 + 开台时间」找本场抽奖记录，写进 rec.wheel（结算记录里能直接看到），
+  // 并回写这条抽奖记录的 linkedRec，抽奖记录页可以反查对应的结算记录。
+  var WHEEL_DB = "https://tianhu-fd795-default-rtdb.asia-southeast1.firebasedatabase.app";
+  var WHEEL_PATH = "tianhu-3ib4hdz526dyjp";
+  function wheelUrl(path) { return WHEEL_DB + "/shops/" + WHEEL_PATH + "/" + path + ".json"; }
+  function wheelHM(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+  }
+  function syncWheelForRec(rec) {
+    var tableNo = rec.tableNo, sessionStart = Number(rec.startTs) || 0;
+    if (!tableNo || !sessionStart) return;
+    var day = bizDate(sessionStart);
+    fetch(wheelUrl("wheelDraws/" + day) + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
+      return res.ok ? res.json() : null;
+    }).then(function (rows) {
+      if (!rows || typeof rows !== "object") return;
+      var hit = null;
+      Object.keys(rows).forEach(function (k) {
+        var w = rows[k];
+        if (w && !w.deleted && Number(w.table) === Number(tableNo) && Number(w.sessionStart) === sessionStart) hit = w;
+      });
+      if (!hit) return;
+      var holder = "";
+      if (hit.kind === "voucher") {
+        holder = (hit.holder && hit.holder.name) ? ("微信 " + hit.holder.name)
+          : ((hit.holder && hit.holder.phone) ? ("电话 " + hit.holder.phone) : "未登记");
+      }
+      rec.wheel = [{
+        drawId: hit.id, t: wheelHM(hit.at), prize: hit.prize,
+        kind: hit.kind || "instant", holder: holder,
+        expiresOn: hit.expiresOn || "", status: hit.status || "new"
+      }];
+      try { postToGoogle("records", [recordPayload(rec)]); } catch (e) {}
+      try {
+        var linked = Object.assign({}, hit, { linkedRec: rec.id });
+        fetch(wheelUrl("wheelDraws/" + day + "/" + hit.id), {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(linked)
+        }).catch(function () {});
+      } catch (e) {}
+    }).catch(function () {});
+  }
+  function wheelSummaryHtml(h) {
+    var html = "";
+    if (h.note) html += '<div class="rec-note">📝 ' + esc(h.note) + "</div>";
+    var w = Array.isArray(h.wheel) ? h.wheel[0] : null;
+    if (w) {
+      var txt = "🎁 " + w.prize;
+      if (w.kind === "voucher") txt += "（" + (w.holder || "未登记") + " · 到 " + (w.expiresOn || "12-31") + "）";
+      html += '<div class="rec-wheel">' + esc(txt) + "</div>";
+    }
+    return html;
+  }
   function renderHistory() {
     var wrap = document.getElementById("historyWrap");
     if (!state.history.length) { wrap.innerHTML = '<div class="empty">暂无结算记录</div>'; return; }
@@ -7442,11 +7522,15 @@
             (Number(h.fine) > 0.005 ? " · 罚款 " + fmtMoney(Number(h.fine)) : "") +
             " · 零食 " + (other > 0.005 ? fmtMoney(other) : "—") +
             (showFee && Number(h.fee) > 0.005 ? " · 手续费 " + fmtMoney(Number(h.fee)) : "") + "</div>" +
+          wheelSummaryHtml(h) +
           '<div class="rec-bottom"><span class="rec-pays">' + chipHtml + "</span>" +
             '<span class="rec-acts"><button class="row-edit" data-idx="' + idx + '">编辑</button></span></div>' +
           "</div>";
         rows += "<tr>" +
-          '<td style="white-space:nowrap;font-size:13px;color:var(--muted);">' + esc(timeTxt) + "</td>" +
+          '<td style="white-space:nowrap;font-size:13px;color:var(--muted);">' + esc(timeTxt) +
+            (h.note ? '<div class="cell-note">📝 ' + esc(h.note) + "</div>" : "") +
+            (Array.isArray(h.wheel) && h.wheel[0] ? '<div class="cell-note" style="color:var(--green-dark);">🎁 ' + esc(h.wheel[0].prize) + "</div>" : "") +
+          "</td>" +
           '<td style="font-weight:700;">' + esc((h.tableNo != null) ? h.tableNo : h.name) + "</td>" +
           '<td style="font-size:13px;color:var(--muted);">' + esc(hours) + "</td>" +
           '<td class="money">' + fmtMoney(tableFee) +
@@ -7736,6 +7820,19 @@
     openRecordEdit(idx);
   });
 
+  // ★ v3.64.0：员工模式 PIN（本机输入 → 自动同步到云端设置）
+  var staffPinInput = document.getElementById("staffPinInput");
+  if (staffPinInput) {
+    staffPinInput.value = state.staffPin || "8888";
+    staffPinInput.addEventListener("input", function () {
+      var v = String(this.value || "").replace(/\D/g, "").slice(0, 6);
+      this.value = v;
+      if (v.length >= 4 && v.length <= 6) {
+        state.staffPin = v;
+        save();
+      }
+    });
+  }
   document.getElementById("globalRate").addEventListener("input", function () {
     var v = parseFloat(this.value);
     state.globalRate = isNaN(v) || v < 0 ? 0 : v;
@@ -9451,9 +9548,12 @@
       mergedTable: mg ? mg.no : "",
       mergedSum: mgSum,
       time: new Date().toLocaleString("zh-CN"),
-      range: fmtHM(settleData.startTs) + " – " + fmtHM(settleData.endTs)
+      range: fmtHM(settleData.startTs) + " – " + fmtHM(settleData.endTs),
+      note: (t.note || ""),            // ★ v3.64.0：本场备注存进结算记录（结完会清空桌台备注）
+      wheel: []                        // ★ v3.64.0：本场抽奖快照，结算后异步补
     };
     state.history.push(rec);
+    try { syncWheelForRec(rec); } catch (e) {}
 
     // 逐笔处理「会员扣款」
     var now = Date.now();
@@ -12094,7 +12194,9 @@
       balanceUsed: rec.balanceUsed || 0,
       collected: rec.collected != null ? rec.collected : (rec.grand != null ? rec.grand : ""),
       rmbActual: rec.rmbActual || 0,
-      payDetail: partsToText(rec.parts)      // 分账明细，拉回来还能逐笔显示
+      payDetail: partsToText(rec.parts),      // 分账明细，拉回来还能逐笔显示
+      note: rec.note ? String(rec.note) : "",                     // ★ v3.64.0：本场备注
+      wheel: Array.isArray(rec.wheel) ? rec.wheel : []              // ★ v3.64.0：本场抽奖快照
     };
   }
 
@@ -12348,7 +12450,7 @@ function inventoryPayloads() {
                       // ★ v3.3.2：这几个以前漏了 ✗ 导致两台设备的"忙日加成 / 充值提成 /
                       //   工资周期 / 员工价"可能不一致 ✓
                       // ★ v3.43.0：fxMarkupAuto 也要同步（否则一台设了固定、另一台还在自动）
-                      "busyThreshold", "busyBonus", "rechargePct", "wageMode", "vapeStaffOn", "wechatHook", "fxMarkup", "fxMarkupAuto"];
+                      "busyThreshold", "busyBonus", "rechargePct", "wageMode", "vapeStaffOn", "wechatHook", "fxMarkup", "fxMarkupAuto", "staffPin"];
   function settingPayloads() {
     var out = [], i;
     for (i = 0; i < SETTING_KEYS.length; i++) {
@@ -12392,7 +12494,8 @@ function inventoryPayloads() {
     // ★ v3.3.2 补上的 —— 这几个以前【有 UI 但没同步】✗ 两台设备会不一致 ✗
     busyThreshold: "忙日营业额阈值", busyBonus: "忙日每小时加成", rechargePct: "充值提成%",
     wageMode: "工资结算周期", vapeStaffOn: "员工价开关", wechatHook: "微信通知Webhook", fxMarkup: "汇率加点%",
-    fxMarkupAuto: "汇率加点自动"
+    fxMarkupAuto: "汇率加点自动",
+    staffPin: "员工模式PIN"
   };
   var CFG_MIN_V = 8;   // 商品库存/员工名单/系统设置 需要脚本 v8
   function pushConfigToGoogle(opts) {
@@ -12621,6 +12724,8 @@ function verifyConfigPush(done) {
     if (byLabel["汇率加点%"] != null) state.fxMarkup = num("汇率加点%", state.fxMarkup);
     // ★ v3.43.0：自动/固定标记（true/false 字符串 → 布尔）
     if (byLabel["汇率加点自动"] != null) state.fxMarkupAuto = (byLabel["汇率加点自动"] === "true");
+    // ★ v3.64.0：员工模式 PIN（4~6 位数字；不对就保持本机）
+    if (byLabel["员工模式PIN"] != null && /^\d{4,6}$/.test(byLabel["员工模式PIN"])) state.staffPin = byLabel["员工模式PIN"];
     if (byLabel["汇率对照记录"]) {
       try {
         var fl = JSON.parse(byLabel["汇率对照记录"]);
@@ -13579,7 +13684,10 @@ function pullTableStates() {
           return m ? { name: m[1], qty: Number(m[2]), price: 0 }
                    : { name: String(x), qty: 1, price: 0 };
         });
-      })()
+      })(),
+      // ★ v3.64.0：本场备注 + 抽奖快照（老记录没有 → 空）
+      note: r.note ? String(r.note) : "",
+      wheel: Array.isArray(r.wheel) ? r.wheel : []
     };
   }
 
@@ -21703,6 +21811,19 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
       }
     }
     document.getElementById("stCards").innerHTML = cardsHtml;
+    // ★ v3.64.0：统计页加「抽奖记录」入口（只插一次，后续不重复）
+    try {
+      if (!document.getElementById("stWheelEntry")) {
+        var stCardsEl = document.getElementById("stCards");
+        if (stCardsEl && stCardsEl.parentNode) {
+          var we = document.createElement("div");
+          we.id = "stWheelEntry";
+          we.className = "wheel-entry-card";
+          we.innerHTML = '<a href="抽奖记录.html" target="_blank" rel="noopener">🎁 抽奖记录 · 查看每桌抽了什么 <span>→</span></a>';
+          stCardsEl.parentNode.insertBefore(we, stCardsEl.nextSibling);
+        }
+      }
+    } catch (e) {}
     var estBox = document.getElementById("stEstimate");
     if (estBox) estBox.innerHTML = estHtml;
 

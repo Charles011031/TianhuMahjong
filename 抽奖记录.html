@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>天胡麻将馆 · 抽奖记录</title>
+<style>
+:root{--green:#1d7a4f;--green-dark:#145a3a;--green-soft:#e8f3ee;--bg:#f2f6f3;--card:#fff;--ink:#1f2933;--muted:#6b7280;--line:#e2e8e5;--red:#d93025;--amber:#b45309}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:18px 14px 70px;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:22px;letter-spacing:-.01em}
+h1 small{font-size:12px;color:var(--muted);font-weight:600;margin-left:6px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.chips button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.tbtn{border:1px solid #c9b3f0;background:#fff;color:#5b3a9e;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit}
+.tbtn.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.back{margin-left:auto;color:var(--green-dark);font-size:12.5px;text-decoration:none;font-weight:700}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:12.5px;color:#42514a}
+.sum b{color:var(--green-dark)}.sum .warn{color:var(--red);font-weight:800}
+.list{margin-top:14px}
+.group{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px;background:#fff}
+.gh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 13px;background:#f7faf8;border-bottom:1px solid var(--line);font-size:13px;font-weight:800}
+.gh .sub{font-weight:600;color:#8a9690;font-size:10.5px}
+.gh .badge{background:#e6f2eb;color:var(--green-dark);border-radius:999px;padding:1px 8px;font-size:10.5px}
+.row{display:flex;align-items:flex-start;gap:9px;padding:9px 13px;font-size:13px;border-bottom:1px dashed #eef2ef}
+.row:last-child{border-bottom:0}
+.row .hm{color:var(--muted);font-size:11.5px;flex:none;width:42px;padding-top:1px}
+.row .mid{flex:1;min-width:0}
+.row .pz{font-weight:700;color:#26332c}
+.row .meta{font-size:11px;color:var(--muted);margin-top:1px;line-height:1.5}
+.row .meta .v{color:#9a6200;font-weight:700}
+.row .right{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.tag{font-size:10px;font-weight:800;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.tag.new{background:#fff4e0;color:#9a6200}.tag.claimed{background:#e6f2eb;color:var(--green-dark)}.tag.void{background:#f0f0f0;color:#888}.tag.expired{background:#fdecea;color:var(--red)}
+.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.mini{border:1px solid var(--green-line, #cfe5da);background:#fff;color:var(--green-dark);font-size:10.5px;font-weight:800;border-radius:7px;padding:2px 7px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.mini:hover{background:var(--green-soft)}.mini.void{color:var(--red);border-color:#f0c9c4}.mini.void:hover{background:#fdf1ef}
+.mini.edit{color:#5b3a9e;border-color:#d8c8f5}.mini.edit:hover{background:#f3edff}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:36px 0}
+.export{margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+.export button{border:1px solid var(--line);background:#fff;color:#3f4a55;border-radius:10px;padding:8px 14px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit}
+.note{margin-top:12px;font-size:11.5px;color:var(--muted);line-height:1.7;background:#fff;border:1px dashed #d9e3dd;border-radius:10px;padding:10px 12px}
+.note b{color:#3f4a55}
+dialog{width:min(92vw,430px);border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:#fff}
+dialog::backdrop{background:#0008}h3{font-size:15px;margin-bottom:12px}
+dialog h2{font-size:16px;margin-bottom:10px}
+dialog p{color:var(--muted);font-size:12.5px;line-height:1.7;margin-bottom:12px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;background:#fff;color:var(--ink);margin-bottom:8px}
+label.f{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:2px 0 4px}
+.acts{display:flex;gap:8px;margin-top:12px}.acts button{flex:1;padding:9px 0;border-radius:9px;font:800 13px system-ui;font-family:inherit;cursor:pointer;border:0}
+.acts .cancel{background:#eef2ef;color:#3f4a55;border:1px solid var(--line)}.acts .save{background:var(--green);color:#fff}
+.acts .danger{background:var(--red);color:#fff}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(18px);background:#1f2933;color:#fff;font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:520px){.row .right{align-items:flex-end}.row .ops{max-width:120px}}
+</style>
+<div class="wrap">
+  <div class="head">
+    <h1>🎁 抽奖记录 <small>老板 / 员工</small></h1>
+    <a class="back" href="index.html">← 返回系统</a>
+  </div>
+  <div class="tools">
+    <div class="chips" id="rangeChips">
+      <button class="on" data-range="today">今天</button>
+      <button data-range="week">近 7 天</button>
+      <button data-range="all">全部</button>
+    </div>
+    <button class="tbtn" id="staffBtn">🔓 员工模式</button>
+  </div>
+  <div class="sum" id="summary">正在读取…</div>
+  <div class="list" id="list"></div>
+  <div class="export">
+    <button id="exportBtn">📥 导出 CSV</button>
+    <button id="printBtn">🖨 打印兑奖单</button>
+  </div>
+  <div class="note">
+    <b>说明：</b>这里按「桌号 + 开台时间」分组，一桌一场一条。留用券（8.8 / 6.6 折）登记了持券人，有效期到 12-31，过期自动标「已过期」、不能再核销。<br>
+    <b>员工模式：</b>输 PIN 后可编辑 / 删除记录（删除是软删，留底可查）；平时老板核销「标记已领 / 作废」不需要 PIN。
+  </div>
+</div>
+<div id="toast"></div>
+
+<dialog id="staffDialog">
+  <h2>员工模式</h2>
+  <p>输入员工 PIN（老板在系统设置里改）。开启后可编辑 / 删除抽奖记录，操作会留痕。</p>
+  <form id="staffForm">
+    <input id="staffPin" type="password" inputmode="numeric" maxlength="6" placeholder="员工 PIN">
+    <div class="acts"><button type="button" class="cancel" id="staffCancel">取消</button><button type="submit" class="save">进入</button></div>
+  </form>
+</dialog>
+
+<dialog id="editDialog">
+  <h2>✏️ 修改抽奖记录</h2>
+  <p id="editMeta"></p>
+  <form id="editForm">
+    <label class="f">奖项</label>
+    <select id="edPrize"></select>
+    <label class="f">状态</label>
+    <select id="edStatus">
+      <option value="new">待领</option>
+      <option value="claimed">已领</option>
+      <option value="void">作废</option>
+    </select>
+    <div id="edHolderRow">
+      <label class="f">持券人（微信名 / 电话）</label>
+      <input id="edHolder" placeholder="例：微信 阿强 / 0422 888 666">
+    </div>
+    <label class="f">纠错原因（写进修改痕迹）</label>
+    <input id="edNote" placeholder="例：点错桌 / 客人报错名字">
+    <div class="acts"><button type="button" class="cancel" id="edCancel">取消</button><button type="submit" class="save">保存修改</button></div>
+  </form>
+</dialog>
+
+<script>
+const CLOUD_DB = "https://tianhu-fd795-default-rtdb.asia-southeast1.firebasedatabase.app";
+const CLOUD_PATH = "tianhu-3ib4hdz526dyjp";
+const DRAW_NODE = "wheelDraws";
+const STAFF_PIN_KEY = "settings/set_staff_pin";
+const STAFF_UNTIL_KEY = "tianhu-wheel-staff-until";
+const DRAW_QUEUE_KEY = "tianhu-wheel-draw-queue";
+const VOUCHERS = { "台费8.8折券": true, "台费6.6折券": true };
+const EXPIRES_ON = "2026-12-31";
+const PRIZES = ["送4瓶饮料", "免一个小时台费", "台费8.8折券", "小礼品", "台费6.6折券", "任选两份零食"];
+
+function pad2(n) { return ("0" + n).slice(-2); }
+function bizDate(ts) {
+  const d = new Date(ts);
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (d.getHours() < 8) day.setDate(day.getDate() - 1);
+  return day.getFullYear() + "-" + pad2(day.getMonth() + 1) + "-" + pad2(day.getDate());
+}
+function dayOffset(days) {
+  const d = new Date(Date.now() - days * 86400000);
+  return bizDate(d.getTime());
+}
+function cloudUrl(path) { return CLOUD_DB + "/shops/" + CLOUD_PATH + "/" + path + ".json"; }
+function cloudGet(path) {
+  return fetch(cloudUrl(path) + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  });
+}
+function cloudPut(path, payload) {
+  return fetch(cloudUrl(path), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return true;
+  });
+}
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+function toast(text) {
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(function () { el.classList.remove("show"); }, 2400);
+}
+function parseQueue() {
+  try { return JSON.parse(localStorage.getItem(DRAW_QUEUE_KEY) || "[]"); } catch (e) { return []; }
+}
+function queuedDraws() {
+  const q = parseQueue();
+  const map = {};
+  q.forEach(function (r) { if (r && r.id) map[r.id] = r; });
+  return map;
+}
+
+let draws = [];
+let range = "today";
+let staffUnlocked = false;
+let staffPin = "8888";
+let editing = null;
+let expandedGroup = "";
+
+function staffActive() {
+  let until = 0;
+  try { until = Number(localStorage.getItem(STAFF_UNTIL_KEY) || 0); } catch (e) {}
+  return until > Date.now();
+}
+function setStaff(on) {
+  staffUnlocked = on;
+  const btn = document.getElementById("staffBtn");
+  btn.classList.toggle("on", on);
+  btn.textContent = on ? "🔓 员工模式（已开）" : "🔓 员工模式";
+  if (on) {
+    try { localStorage.setItem(STAFF_UNTIL_KEY, String(Date.now() + 30 * 60 * 1000)); } catch (e) {}
+  } else {
+    try { localStorage.removeItem(STAFF_UNTIL_KEY); } catch (e) {}
+  }
+  render();
+}
+
+// 读取记录：今天 / 近 7 天 / 全部（全部拉整棵 wheelDraws）
+function loadDraws() {
+  const queued = queuedDraws();
+  if (range === "all") {
+    return cloudGet(DRAW_NODE).catch(function () { return {}; }).then(function (all) {
+      return collectRows(all, queued);
+    });
+  }
+  const days = range === "today" ? [dayOffset(0)] : [0, 1, 2, 3, 4, 5, 6].map(dayOffset);
+  return Promise.all(days.map(function (d) {
+    return cloudGet(DRAW_NODE + "/" + d).catch(function () { return {}; }).then(function (rows) { return rows; });
+  })).then(function (lists) {
+    const merged = {};
+    lists.forEach(function (rows) {
+      if (rows && typeof rows === "object") {
+        Object.keys(rows).forEach(function (k) {
+          const r = rows[k];
+          if (r && typeof r === "object" && r.id) merged[r.id] = r;
+        });
+      }
+    });
+    Object.keys(queued).forEach(function (id) { if (!merged[id]) merged[id] = queued[id]; });
+    return Object.keys(merged).map(function (k) { return merged[k]; });
+  });
+}
+function collectRows(all, queued) {
+  const merged = {};
+  if (all && typeof all === "object") {
+    Object.keys(all).forEach(function (day) {
+      const rows = all[day];
+      if (!rows || typeof rows !== "object") return;
+      Object.keys(rows).forEach(function (k) {
+        const r = rows[k];
+        if (r && typeof r === "object" && r.id) merged[r.id] = r;
+      });
+    });
+  }
+  Object.keys(queued).forEach(function (id) { if (!merged[id]) merged[id] = queued[id]; });
+  return Object.keys(merged).map(function (k) { return merged[k]; });
+}
+
+function fmtSession(rec) {
+  const s = Number(rec.sessionStart) || 0;
+  if (!s) return "未开台";
+  const d = new Date(s);
+  return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + " 开始";
+}
+function todayStr() { return bizDate(Date.now()); }
+function statusOf(rec) {
+  if (rec.deleted) return "deleted";
+  if (rec.status === "claimed") return "claimed";
+  if (rec.status === "void") return "void";
+  if (rec.kind === "voucher" && rec.expiresOn && rec.expiresOn < todayStr() && rec.status === "new") return "expired";
+  return "new";
+}
+function statusLabel(s) {
+  return s === "new" ? "待领" : s === "claimed" ? "已领" : s === "void" ? "作废" : s === "expired" ? "已过期" : "已删除";
+}
+function holderText(rec) {
+  if (rec.kind !== "voucher") return "";
+  if (rec.holder && rec.holder.name) return "微信 " + rec.holder.name;
+  if (rec.holder && rec.holder.phone) return "电话 " + rec.holder.phone;
+  return "⚠️ 未登记联系方式";
+}
+function groupKey(rec) {
+  return rec.table + "|" + (Number(rec.sessionStart) || 0);
+}
+function sortRows(a, b) {
+  const ak = (Number(a.day || 0) + " " + (a.at || "")).toString();
+  const bk = (Number(b.day || 0) + " " + (b.at || "")).toString();
+  return bk.localeCompare(ak);
+}
+function hmOf(rec) {
+  try { const d = new Date(rec.at); if (!isNaN(d)) return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); } catch (e) {}
+  return "";
+}
+function render() {
+  const rows = draws.slice().sort(sortRows).filter(function (r) { return !r.deleted || staffUnlocked; });
+  const today = draws.filter(function (r) { return r.day === todayStr() && !r.deleted; });
+  const newCnt = today.filter(function (r) { return statusOf(r) === "new"; }).length;
+  const claimedCnt = today.filter(function (r) { return statusOf(r) === "claimed"; }).length;
+  const voucherPending = today.filter(function (r) { return r.kind === "voucher" && statusOf(r) === "new"; }).length;
+  const unreg = today.filter(function (r) { return r.kind === "voucher" && !r.registered && statusOf(r) === "new"; }).length;
+  document.getElementById("summary").innerHTML =
+    '今日 <b>' + today.length + '</b> 场 · 待领 <b class="warn">' + newCnt + '</b> · 已领 <b>' + claimedCnt + '</b>' +
+    ' · 留用券待领 <b>' + voucherPending + '</b>' + (unreg ? ' · <b class="warn">未登记 ' + unreg + '</b>' : '');
+
+  const groups = {};
+  rows.forEach(function (r) {
+    const k = groupKey(r);
+    (groups[k] = groups[k] || []).push(r);
+  });
+  const keys = Object.keys(groups).sort(function (a, b) {
+    const ra = groups[a][0], rb = groups[b][0];
+    return sortRows(ra, rb);
+  });
+  let html = "";
+  if (!keys.length) {
+    html = '<div class="empty">这段时间没有抽奖记录</div>';
+  }
+  keys.forEach(function (k) {
+    const list = groups[k];
+    const r0 = list[0];
+    const isOpen = expandedGroup === k;
+    const badge = list.filter(function (r) { return statusOf(r) === "new" || statusOf(r) === "expired" || statusOf(r) === "claimed"; }).length;
+    html += '<div class="group">' +
+      '<div class="gh"><span>' + (r0.table || "未指定") + ' 号桌 <span class="sub">' + fmtSession(r0) + '</span></span>' +
+      '<span class="badge">' + (badge ? badge + ' 条' : '已删除') + '</span></div>';
+    list.forEach(function (rec) {
+      const st = statusOf(rec);
+      const isV = rec.kind === "voucher";
+      const meta = isV
+        ? '<div class="meta"><span class="v">🎫 ' + esc(holderText(rec)) + '</span> · 有效期 ' + esc(rec.expiresOn || EXPIRES_ON) + '</div>'
+        : '<div class="meta">' + esc(rec.source === "staff" ? "员工补抽" : rec.source === "guest" ? "客人抽" : "员工操作") + '</div>';
+      let ops = "";
+      if (st === "new") {
+        ops += '<button class="mini" data-claim="' + esc(rec.id) + '">标记已领</button>';
+      }
+      if (st === "new" || st === "claimed" || st === "expired") {
+        ops += '<button class="mini void" data-void="' + esc(rec.id) + '">作废</button>';
+      }
+      if (staffUnlocked) {
+        ops += '<button class="mini edit" data-edit="' + esc(rec.id) + '">✏️ 编辑</button>';
+        if (!rec.deleted) ops += '<button class="mini void" data-del="' + esc(rec.id) + '">🗑 删除</button>';
+      }
+      html += '<div class="row">' +
+        '<span class="hm">' + esc(hmOf(rec)) + '</span>' +
+        '<div class="mid"><div class="pz">' + esc(rec.prize) + '</div>' + meta + '</div>' +
+        '<div class="right"><span class="tag ' + st + '">' + statusLabel(st) + '</span>' +
+        (ops ? '<div class="ops">' + ops + '</div>' : '') + '</div>' +
+      '</div>';
+    });
+    html += '</div>';
+  });
+  document.getElementById("list").innerHTML = html;
+  bindList();
+  document.getElementById("exportBtn").disabled = !rows.length;
+}
+function bindList() {
+  document.querySelectorAll('[data-claim]').forEach(function (b) {
+    b.onclick = function () { claim(b.getAttribute('data-claim')); };
+  });
+  document.querySelectorAll('[data-void]').forEach(function (b) {
+    b.onclick = function () { voidDraw(b.getAttribute('data-void')); };
+  });
+  document.querySelectorAll('[data-edit]').forEach(function (b) {
+    b.onclick = function () { openEdit(b.getAttribute('data-edit')); };
+  });
+  document.querySelectorAll('[data-del]').forEach(function (b) {
+    b.onclick = function () { deleteDraw(b.getAttribute('data-del')); };
+  });
+}
+
+function findById(id) { return draws.find(function (r) { return r.id === id; }) || null; }
+function saveRec(rec) {
+  return cloudPut(DRAW_NODE + "/" + rec.day + "/" + rec.id, rec).catch(function () {
+    // 写失败：先放本机队列，下次打开补传
+    try {
+      const q = parseQueue();
+      if (!q.some(function (x) { return x.id === rec.id; })) q.push(rec);
+      localStorage.setItem(DRAW_QUEUE_KEY, JSON.stringify(q));
+    } catch (e) {}
+  });
+}
+// 如果这条抽奖已经关联结算记录，顺手把结算记录里的抽奖快照更新掉
+function syncLinkedRec(rec) {
+  if (!rec.linkedRec) return;
+  cloudGet("records/" + rec.linkedRec).then(function (linked) {
+    if (!linked || !Array.isArray(linked.wheel)) return;
+    let hit = false;
+    linked.wheel = linked.wheel.map(function (it) {
+      if (it && String(it.drawId) === String(rec.id)) {
+        hit = true;
+        return { drawId: rec.id, t: hmOf(rec), prize: rec.prize, kind: rec.kind, holder: holderText(rec).replace(/^⚠️ /, ""), expiresOn: rec.expiresOn || "", status: statusOf(rec) };
+      }
+      return it;
+    });
+    if (hit) return cloudPut("records/" + rec.linkedRec, linked);
+  }).catch(function () {});
+}
+function claim(id) {
+  const rec = findById(id);
+  if (!rec || rec.status !== "new") return;
+  if (rec.kind === "voucher" && !rec.registered) {
+    toast("这张券还没登记持券人：先补微信名或电话再核销");
+    return;
+  }
+  rec.status = "claimed";
+  rec.claimedAt = new Date().toISOString();
+  saveRec(rec);
+  syncLinkedRec(rec);
+  toast("已标记「已领」");
+  render();
+}
+function voidDraw(id) {
+  const rec = findById(id);
+  if (!rec || rec.status === "void") return;
+  rec.status = "void";
+  rec.voidAt = new Date().toISOString();
+  saveRec(rec);
+  syncLinkedRec(rec);
+  toast("已作废（记录留底，可查）");
+  render();
+}
+function deleteDraw(id) {
+  const rec = findById(id);
+  if (!rec) return;
+  if (!confirm("确定删除这条抽奖记录？删除是软删（留底可查，可恢复）。")) return;
+  rec.deleted = true;
+  rec.deletedAt = new Date().toISOString();
+  rec.edits = rec.edits || [];
+  rec.edits.push({ at: new Date().toISOString(), by: "员工模式", from: rec.prize, to: "已删除", note: "软删" });
+  saveRec(rec);
+  syncLinkedRec(rec);
+  toast("已删除（软删留痕）");
+  render();
+}
+
+function openEdit(id) {
+  const rec = findById(id);
+  if (!rec) return;
+  editing = rec;
+  document.getElementById("editMeta").textContent = (rec.table || "未指定") + " 号桌 · " + hmOf(rec) + " · " + fmtSession(rec);
+  const sel = document.getElementById("edPrize");
+  sel.innerHTML = "";
+  const list = Array.isArray(rec.prizes) && rec.prizes.length === 6 ? rec.prizes : PRIZES;
+  list.forEach(function (p) {
+    const o = document.createElement("option");
+    o.value = p; o.textContent = p;
+    if (p === rec.prize) o.selected = true;
+    sel.appendChild(o);
+  });
+  document.getElementById("edStatus").value = rec.status;
+  const holder = rec.holder && (rec.holder.name || rec.holder.phone) || "";
+  document.getElementById("edHolder").value = holder;
+  document.getElementById("edNote").value = "";
+  document.getElementById("edHolderRow").style.display = rec.kind === "voucher" ? "" : "none";
+  document.getElementById("editDialog").showModal();
+}
+document.getElementById("editForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  if (!editing) return;
+  const rec = editing;
+  const oldPrize = rec.prize, oldStatus = statusOf(rec);
+  const prize = document.getElementById("edPrize").value;
+  const isVoucher = !!VOUCHERS[prize];
+  rec.prize = prize;
+  rec.kind = isVoucher ? "voucher" : "instant";
+  rec.expiresOn = isVoucher ? EXPIRES_ON : "";
+  const holder = document.getElementById("edHolder").value.trim();
+  if (isVoucher) {
+    rec.holder = { name: "", phone: "" };
+    if (/^\+?[\d\s-]{6,}$/.test(holder)) rec.holder.phone = holder;
+    else if (holder) rec.holder.name = holder;
+    rec.registered = !!(rec.holder.name || rec.holder.phone);
+  } else {
+    rec.holder = { name: "", phone: "" };
+    rec.registered = true;
+  }
+  const status = document.getElementById("edStatus").value;
+  rec.status = status;
+  const note = document.getElementById("edNote").value.trim();
+  rec.edits = rec.edits || [];
+  rec.edits.push({ at: new Date().toISOString(), by: "员工模式", from: oldPrize + " / " + statusLabel(oldStatus), to: prize + " / " + statusLabel(status), note: note });
+  saveRec(rec);
+  syncLinkedRec(rec);
+  document.getElementById("editDialog").close();
+  editing = null;
+  toast("已修改，留痕已记录");
+  render();
+});
+document.getElementById("edCancel").addEventListener("click", function () { document.getElementById("editDialog").close(); editing = null; });
+document.getElementById("edPrize").addEventListener("change", function () {
+  document.getElementById("edHolderRow").style.display = VOUCHERS[this.value] ? "" : "none";
+});
+
+document.getElementById("staffBtn").addEventListener("click", function () {
+  if (staffUnlocked) { setStaff(false); toast("已退出员工模式"); return; }
+  cloudGet(STAFF_PIN_KEY).then(function (row) {
+    if (row && row.value != null && String(row.value).trim()) staffPin = String(row.value).trim();
+  }).catch(function () {}).then(function () {
+    document.getElementById("staffPin").value = "";
+    document.getElementById("staffDialog").showModal();
+  });
+});
+document.getElementById("staffForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const pin = document.getElementById("staffPin").value.trim();
+  if (pin && pin === staffPin) {
+    document.getElementById("staffDialog").close();
+    setStaff(true);
+    toast("员工模式已开启：可编辑 / 删除记录");
+  } else {
+    toast("PIN 不对，请重试");
+  }
+});
+document.getElementById("staffCancel").addEventListener("click", function () { document.getElementById("staffDialog").close(); });
+
+document.getElementById("rangeChips").addEventListener("click", function (e) {
+  const b = e.target.closest("button[data-range]");
+  if (!b) return;
+  range = b.getAttribute("data-range");
+  document.querySelectorAll("#rangeChips button").forEach(function (x) { x.classList.toggle("on", x === b); });
+  refresh();
+});
+function refresh() {
+  document.getElementById("summary").textContent = "正在读取…";
+  loadDraws().then(function (list) {
+    draws = list;
+    render();
+  }).catch(function () {
+    document.getElementById("summary").textContent = "读不到云端数据，请检查网络后刷新";
+    document.getElementById("list").innerHTML = '<div class="empty">读不到抽奖记录</div>';
+  });
+}
+document.getElementById("exportBtn").addEventListener("click", function () {
+  const rows = draws.slice().sort(sortRows).filter(function (r) { return !r.deleted; });
+  const lines = ["日期,时间,桌号,场次,奖项,类型,持券人,有效期,来源,状态,修改次数"];
+  rows.forEach(function (r) {
+    lines.push([
+      r.day || "", hmOf(r), r.table || "", fmtSession(r), r.prize,
+      r.kind === "voucher" ? "留用券" : "当场用",
+      (r.kind === "voucher" ? holderText(r).replace(/^⚠️ /, "") : ""),
+      r.expiresOn || "", r.source === "staff" ? "员工补抽" : r.source === "guest" ? "客人" : "员工",
+      statusLabel(statusOf(r)), (r.edits || []).length
+    ].map(function (v) { return String(v).replace(/,/g, "，"); }).join(","));
+  });
+  const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "抽奖记录-" + (dayOffset(0)) + ".csv";
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 800);
+  toast("已导出 CSV");
+});
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+
+setStaff(staffActive());
+refresh();
+setInterval(function () { if (document.visibilityState === "visible") refresh(); }, 30000);
+</script>
+</html>

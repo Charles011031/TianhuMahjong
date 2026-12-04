@@ -7,22 +7,47 @@
 <meta http-equiv="Expires" content="0">
 <title>天胡麻将馆 · 幸运转盘</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#fff4d6;background:radial-gradient(ellipse at 50% 30%,#205544,#092a23 70%);font:16px system-ui,sans-serif;min-height:100vh;text-align:center}main{max-width:480px;margin:auto;padding:34px 20px}.brand{letter-spacing:.23em;color:#efce86}h1{font-family:serif;font-size:clamp(38px,10vw,58px);margin:10px 0 4px}p{line-height:1.6}.intro,small{color:#e1d5b8}.frame{position:relative;width:min(100%,370px);margin:35px auto 24px;padding:9px;border-radius:50%;background:#eac780;box-shadow:0 10px 32px #0007}.pointer{position:absolute;z-index:2;top:-14px;left:50%;transform:translateX(-50%);width:32px;height:38px;background:#f8d892;clip-path:polygon(0 0,100% 0,50% 100%)}.disk{--spin-timing:3.6s cubic-bezier(.13,.75,.13,1);position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;transition:transform var(--spin-timing);background:conic-gradient(from -30deg,#fff0cb 0 60deg,#a4313a 60deg 120deg,#fff0cb 120deg 180deg,#a4313a 180deg 240deg,#fff0cb 240deg 300deg,#a4313a 300deg)}.label{position:absolute;width:27%;text-align:center;transform:translate(-50%,-50%) rotate(var(--label-rotation,0deg));transition:transform var(--spin-timing);font-size:clamp(12px,3.6vw,17px);font-weight:800;line-height:1.16;overflow-wrap:anywhere}.label:nth-child(odd){color:#563222}button:disabled{cursor:default}.hub{position:absolute;top:50%;left:50%;translate:-50% -50%;width:20%;aspect-ratio:1;border:4px solid #eac780;background:#12483a;color:#fff0cb;border-radius:50%;display:grid;place-items:center;font:bold clamp(22px,7vw,34px) serif}button{width:min(100%,300px);padding:14px;border:0;border-radius:14px;background:#f1ce83;color:#33220e;font:800 20px system-ui;cursor:pointer}button:disabled{opacity:.7;cursor:wait}button:focus-visible{outline:3px solid white;outline-offset:4px}#result{min-height:1.6em;font-weight:700;margin:12px 0 3px}@media(prefers-reduced-motion:reduce){.disk,.label{transition:none}}
-#edit{display:block;width:auto;margin:16px auto 0;padding:7px 12px;background:transparent;color:#efce86;font-size:15px;text-decoration:underline}
-dialog{width:min(90vw,400px);border:1px solid #eac780;border-radius:20px;background:#123d32;color:#fff4d6;padding:22px;text-align:left}
-dialog::backdrop{background:#0009}dialog h2{margin:0}dialog p{margin:8px 0 14px}form label{display:grid;grid-template-columns:3em 1fr;align-items:center;margin-bottom:8px;gap:8px}
-input{width:100%;min-width:0;padding:8px;border:1px solid #eac780;border-radius:8px;background:#fff5dc;color:#33220e;font:inherit;font-size:16px}.actions{display:flex;gap:8px;margin-top:16px}.actions button{font-size:16px;padding:10px}.actions button:first-child{background:#e1d5b8}
-.christmas{margin:24px auto 0;padding:15px 12px;border:1px solid #eac780;border-radius:15px;background:#783039}.christmas h2{margin:0;color:#ffdfa2;font-size:19px}.christmas p{margin:5px 0 0}
-#editor{max-height:85vh;overflow:auto}#editor .prize-row{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:8px;margin-bottom:10px}#editor .prize-row label{display:block;margin:0;font-size:13px}#editor .prize-row input{margin-top:4px}#draw-dialog{text-align:center}#draw-prize{font-size:26px;font-weight:800;color:#ffdfa2}#save-status{color:#ffdfa2}
-.page-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}.page-actions button{width:auto;padding:9px 16px;font-size:15px;font-weight:700;background:transparent;color:#efce86;border:1px solid #eac780;border-radius:999px}.page-actions button:active{transform:scale(.97)}
+*{box-sizing:border-box}body{margin:0;color:#fff4d6;background:radial-gradient(ellipse at 50% 30%,#205544,#092a23 70%);font:16px system-ui,sans-serif;min-height:100vh;text-align:center}main{max-width:480px;margin:auto;padding:30px 20px}.brand{letter-spacing:.23em;color:#efce86}h1{font-family:serif;font-size:clamp(38px,10vw,58px);margin:10px 0 4px}p{line-height:1.6}.intro,small{color:#e1d5b8}.frame{position:relative;width:min(100%,370px);margin:28px auto 20px;padding:9px;border-radius:50%;background:#eac780;box-shadow:0 10px 32px #0007}.pointer{position:absolute;z-index:2;top:-14px;left:50%;transform:translateX(-50%);width:32px;height:38px;background:#f8d892;clip-path:polygon(0 0,100% 0,50% 100%)}.disk{--spin-timing:3.6s cubic-bezier(.13,.75,.13,1);position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;transition:transform var(--spin-timing);background:conic-gradient(from -30deg,#fff0cb 0 60deg,#a4313a 60deg 120deg,#fff0cb 120deg 180deg,#a4313a 180deg 240deg,#fff0cb 240deg 300deg,#a4313a 300deg)}.label{position:absolute;width:27%;text-align:center;transform:translate(-50%,-50%) rotate(var(--label-rotation,0deg));transition:transform var(--spin-timing);font-size:clamp(12px,3.6vw,17px);font-weight:800;line-height:1.16;overflow-wrap:anywhere}.label:nth-child(odd){color:#563222}button:disabled{cursor:default}.hub{position:absolute;top:50%;left:50%;translate:-50% -50%;width:20%;aspect-ratio:1;border:4px solid #eac780;background:#12483a;color:#fff0cb;border-radius:50%;display:grid;place-items:center;font:bold clamp(22px,7vw,34px) serif}button{width:min(100%,300px);padding:14px;border:0;border-radius:14px;background:#f1ce83;color:#33220e;font:800 20px system-ui;cursor:pointer}button:disabled{opacity:.7;cursor:wait}button:focus-visible{outline:3px solid white;outline-offset:4px}#result{min-height:1.6em;font-weight:700;margin:12px 0 3px}@media(prefers-reduced-motion:reduce){.disk,.label{transition:none}}
+ #edit{display:block;width:auto;margin:14px auto 0;padding:7px 12px;background:transparent;color:#efce86;font-size:15px;text-decoration:underline}
+ dialog{width:min(90vw,400px);border:1px solid #eac780;border-radius:20px;background:#123d32;color:#fff4d6;padding:22px;text-align:left}
+ dialog::backdrop{background:#0009}dialog h2{margin:0}dialog p{margin:8px 0 14px}form label{display:grid;grid-template-columns:3em 1fr;align-items:center;margin-bottom:8px;gap:8px}
+ input{width:100%;min-width:0;padding:8px;border:1px solid #eac780;border-radius:8px;background:#fff5dc;color:#33220e;font:inherit;font-size:16px}.actions{display:flex;gap:8px;margin-top:16px}.actions button{font-size:16px;padding:10px}.actions button:first-child{background:#e1d5b8}
+ .christmas{margin:22px auto 0;padding:15px 12px;border:1px solid #eac780;border-radius:15px;background:#783039}.christmas h2{margin:0;color:#ffdfa2;font-size:19px}.christmas p{margin:5px 0 0}
+ #editor{max-height:85vh;overflow:auto}#editor .prize-row{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:8px;margin-bottom:10px}#editor .prize-row label{display:block;margin:0;font-size:13px}#editor .prize-row input{margin-top:4px}#draw-dialog{text-align:center}#draw-prize{font-size:24px;font-weight:800;color:#ffdfa2;line-height:1.4}#save-status{color:#ffdfa2}
+ .page-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}.page-actions button{width:auto;padding:9px 16px;font-size:15px;font-weight:700;background:transparent;color:#efce86;border:1px solid #eac780;border-radius:999px}.page-actions button:active{transform:scale(.97)}
+ .topbar{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 0;flex-wrap:wrap;font-size:13px}
+ .topbar select{font:inherit;font-size:14px;font-weight:800;color:#33220e;background:#f6e7c4;border:1px solid #eac780;border-radius:10px;padding:6px 10px}
+ .topbar .meta{color:#cfe3d8;font-size:12px}
+ .staff-chip{display:inline-flex;align-items:center;gap:4px;background:#7c3aed;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800}
+ .staff-chip button{width:auto;padding:0;background:transparent;border:0;color:#fff;font-size:11.5px;text-decoration:underline;cursor:pointer}
+ .draw-actions{display:flex;gap:10px;justify-content:center;margin-top:10px}
+ .draw-actions button{width:auto;padding:9px 16px;font-size:15px;font-weight:700;background:transparent;color:#efce86;border:1px solid #eac780;border-radius:999px}
+ #record-status{font-size:12px;color:#9fc4b2;min-height:18px;margin-top:6px}
+ .vf{display:none;text-align:left;background:#0f2f26;border:1px solid #eac780;border-radius:12px;padding:12px;margin-top:12px}
+ .vf.show{display:block}.vf .h{font-size:13px;font-weight:800;color:#ffdfa2;margin-bottom:8px}.vf input{margin-bottom:8px}.vf .row{display:flex;gap:8px}.vf .row button{flex:1}
+ .vf .hint{font-size:11.5px;color:#cfe3d8;line-height:1.6;margin-bottom:8px}
 </style>
 <main>
 <div class="brand">天胡麻将馆 · ZETLAND</div>
 <h1>幸运转盘</h1>
 <p class="intro">点一下，试试今天的手气。</p>
+
+<div class="topbar">
+  <span>桌号</span>
+  <select id="tableSel" aria-label="选择桌号"></select>
+  <span class="meta" id="sessionMeta"></span>
+  <span class="staff-chip" id="staffChip" hidden>🔓 员工模式 <button type="button" id="staffExit">退出</button></span>
+</div>
+
 <div class="frame" aria-hidden="true"><div class="pointer"></div><div class="disk"><div class="label" style="left:50%;top:19%">送4瓶饮料</div><div class="label" style="left:77%;top:34.5%">免一个小时台费</div><div class="label" style="left:77%;top:65.5%">台费8.8折券</div><div class="label" style="left:50%;top:81%">小礼品</div><div class="label" style="left:23%;top:65.5%">台费6.6折券</div><div class="label" style="left:23%;top:34.5%">任选两份零食</div></div><div class="hub">胡</div></div>
 <button type="button" id="spin" disabled>开始抽奖</button>
-<p id="result" role="status">如果按钮无法点击，请在支持网页脚本的浏览器中打开。</p>
+<p id="result" role="status">正在连接…</p>
+<p id="record-status"></p>
+
+<div class="draw-actions">
+  <button type="button" id="staffBtn">🔓 员工模式</button>
+  <button type="button" id="recBtn">🎁 抽奖记录</button>
+</div>
 
 <button type="button" id="edit" disabled>编辑奖项</button>
 <div class="page-actions">
@@ -46,11 +71,31 @@ input{width:100%;min-width:0;padding:8px;border:1px solid #eac780;border-radius:
 <dialog id="draw-dialog" aria-labelledby="draw-title" aria-describedby="draw-prize">
   <h2 id="draw-title">抽奖结果</h2>
   <p id="draw-prize"></p>
+  <div class="vf" id="voucherForm">
+    <div class="h">🎫 抽中留用券，登记持券人（可稍后补）</div>
+    <div class="hint">这张券可以用到 12 月 31 日。留个微信名或电话，下次来报名字就能兑。</div>
+    <input id="vfName" placeholder="微信名（例：阿强）">
+    <input id="vfPhone" placeholder="电话（例：0422 888 666）">
+    <div class="row"><button type="button" id="vfSave">保存登记</button><button type="button" id="vfSkip">稍后补</button></div>
+  </div>
   <form method="dialog"><button type="submit" autofocus>确定</button></form>
+</dialog>
+<dialog id="staff-dialog" aria-labelledby="staff-title">
+  <h2 id="staff-title">员工模式</h2>
+  <p>输入员工 PIN（老板在系统设置里改）。开启后本机 30 分钟有效：<b>不限次数抽奖</b>，记录会标记为员工抽奖。</p>
+  <form id="staff-form">
+    <input id="staffPin" type="password" inputmode="numeric" maxlength="6" placeholder="员工 PIN">
+    <p id="staff-status" role="status" hidden></p>
+    <div class="actions"><button type="button" id="staffCancel">取消</button><button type="submit">进入员工模式</button></div>
+  </form>
 </dialog>
 <script>
 const defaultPrizes = ["送4瓶饮料","免一个小时台费","台费8.8折券","小礼品","台费6.6折券","任选两份零食"];
+const VOUCHERS = { "台费8.8折券": true, "台费6.6折券": true };
+const EXPIRES_ON = "2026-12-31";
 const storageKey = 'tianhu-wheel-prizes-v2';
+const tableKey = 'tianhu-wheel-table';
+const staffUntilKey = 'tianhu-wheel-staff-until';
 let prizes = defaultPrizes.slice();
 let probabilities = null;
 function validProbabilities(values) {
@@ -87,12 +132,14 @@ try {
       saved.every(item => typeof item === 'string' && item.trim() && item.length <= 16)) {
     prizes = saved;
   }
-} catch {
-  // The wheel remains usable when browser storage is unavailable.
-}
+} catch {}
 const disk = document.querySelector('.disk');
 const button = document.querySelector('#spin');
 const result = document.querySelector('#result');
+const recordStatus = document.querySelector('#record-status');
+const tableSel = document.querySelector('#tableSel');
+const sessionMeta = document.querySelector('#sessionMeta');
+const staffChip = document.querySelector('#staffChip');
 const slice = 360 / prizes.length;
 let rotation = 0;
 const labels = disk.querySelectorAll('.label');
@@ -102,33 +149,33 @@ function renderPrizes() {
 renderPrizes();
 
 // ===== 云端共享：奖项和概率存在系统 Firebase 的「幸运转盘奖项」设置里 =====
-// 所有设备打开这一页都先读云端、编辑保存也写回云端，全店看到同一套。
 // 地址和路径与 工具/firebase配置.json 一致（数据路径密钥变了要两处一起改）。
 const CLOUD_DB = "https://tianhu-fd795-default-rtdb.asia-southeast1.firebasedatabase.app";
 const CLOUD_PATH = "tianhu-3ib4hdz526dyjp";
 const CLOUD_NODE = "settings/set_wheel";
 const CLOUD_LABEL = "幸运转盘奖项";
 const PENDING_KEY = "tianhu-wheel-pending-sync";
+const DRAW_NODE = "wheelDraws";
+const DRAW_QUEUE_KEY = "tianhu-wheel-draw-queue";
+const STAFF_PIN_KEY = "settings/set_staff_pin";
 let cloudBusy = false;
 
-function cloudUrl() {
-  return CLOUD_DB + "/shops/" + CLOUD_PATH + "/" + CLOUD_NODE + ".json";
-}
+function cloudUrl(path) { return CLOUD_DB + "/shops/" + CLOUD_PATH + "/" + path + ".json"; }
 function currentPayload() { return { prizes: prizes, probabilities: probabilities }; }
 function saveLocalSettings() {
   try { localStorage.setItem(storageKey, JSON.stringify(currentPayload())); } catch (e) {}
 }
-function cloudGet() {
-  return fetch(cloudUrl() + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
+function cloudGet(path) {
+  return fetch(cloudUrl(path) + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
     if (!res.ok) throw new Error("HTTP " + res.status);
     return res.json();
   });
 }
-function cloudPut(payload) {
-  return fetch(cloudUrl(), {
+function cloudPut(path, payload) {
+  return fetch(cloudUrl(path), {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: "set_wheel", key: CLOUD_LABEL, value: JSON.stringify(payload) })
+    body: JSON.stringify(payload)
   }).then(function (res) {
     if (!res.ok) throw new Error("HTTP " + res.status);
     return true;
@@ -151,35 +198,305 @@ function clearPending() {
   try { localStorage.removeItem(PENDING_KEY); } catch (e) {}
 }
 function syncFromCloud() {
-  if (cloudBusy || button.disabled) return;      // 正在转就等下一轮，别中途换掉扇区
+  if (cloudBusy || button.disabled) return;
   cloudBusy = true;
-  cloudGet().then(function (row) {
+  cloudGet(CLOUD_NODE).then(function (row) {
     if (pendingSync()) {
-      // 本机有没传上去的改动 → 先补传本机，别被云端盖掉
-      return cloudPut(currentPayload()).then(clearPending);
+      return cloudPut(CLOUD_NODE, { id: "set_wheel", key: CLOUD_LABEL, value: JSON.stringify(currentPayload()) }).then(clearPending);
     }
     if (!row || row.value == null) {
-      // 云端还没有这条设置：把本机存过的一套传上去，让其它设备马上一致
-      if (localSettings && parseWheelSettings(localSettings)) return cloudPut(currentPayload());
+      if (localSettings && parseWheelSettings(localSettings)) return cloudPut(CLOUD_NODE, { id: "set_wheel", key: CLOUD_LABEL, value: JSON.stringify(currentPayload()) });
       return null;
     }
     let settings = null;
     try { settings = JSON.parse(row.value); } catch (e) {}
     if (applyCloud(settings) && !editor.open) result.textContent = '奖项已从云端更新';
     return null;
-  }).catch(function () {
-    // 云端没连上：不影响抽奖，本机照常用（编辑保存时会提示）
-  }).then(function () { cloudBusy = false; });
+  }).catch(function () {}).then(function () { cloudBusy = false; });
 }
-setTimeout(syncFromCloud, 0);
-setInterval(function () {
-  if (document.visibilityState === "visible" && !editor.open) syncFromCloud();
-}, 20000);
-document.addEventListener("visibilitychange", function () {
-  if (document.visibilityState === "visible") syncFromCloud();
-});
-window.addEventListener("focus", syncFromCloud);
 
+// ===== 抽奖记录：桌号 / 场次 / 每桌每场一次 / 留用券登记 / 员工模式 =====
+function pad2(n) { return ("0" + n).slice(-2); }
+function bizDate(ts) {
+  const d = new Date(ts);
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (d.getHours() < 8) day.setDate(day.getDate() - 1);
+  return day.getFullYear() + "-" + pad2(day.getMonth() + 1) + "-" + pad2(day.getDate());
+}
+function genId() {
+  return "d_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+}
+function deviceName() {
+  try { return (navigator.platform || "") + " " + (screen.width || "") + "x" + (screen.height || ""); } catch (e) { return ""; }
+}
+function readQueue() {
+  try { return JSON.parse(localStorage.getItem(DRAW_QUEUE_KEY) || "[]"); } catch (e) { return []; }
+}
+function writeQueue(list) {
+  try { localStorage.setItem(DRAW_QUEUE_KEY, JSON.stringify(list)); } catch (e) {}
+}
+function queueDraw(rec) {
+  const q = readQueue();
+  q.push(rec);
+  writeQueue(q);
+  recordStatus.textContent = "云端没连上，先存本机，联网后自动补传";
+}
+function flushDrawQueue() {
+  const q = readQueue();
+  if (!q.length) return;
+  let pending = [];
+  let chain = Promise.resolve();
+  q.forEach(function (rec) {
+    chain = chain.then(function () {
+      return cloudPut(DRAW_NODE + "/" + rec.day + "/" + rec.id, rec).catch(function () { pending.push(rec); });
+    });
+  });
+  chain.then(function () {
+    writeQueue(pending);
+    if (!pending.length) recordStatus.textContent = "抽奖记录已同步";
+  });
+}
+function saveDraw(rec) {
+  return cloudPut(DRAW_NODE + "/" + rec.day + "/" + rec.id, rec).then(function () {
+    recordStatus.textContent = "已记录到云端";
+    return true;
+  }).catch(function () {
+    queueDraw(rec);
+    return false;
+  });
+}
+// 读取当天抽奖记录（云端 + 本机队列）
+function loadDayDraws(day) {
+  return cloudGet(DRAW_NODE + "/" + day).catch(function () { return {}; }).then(function (rows) {
+    const list = [];
+    if (rows && typeof rows === "object") {
+      Object.keys(rows).forEach(function (k) {
+        const r = rows[k];
+        if (r && typeof r === "object" && r.id) list.push(r);
+      });
+    }
+    readQueue().forEach(function (r) { if (r && r.day === day && !list.some(function (x) { return x.id === r.id; })) list.push(r); });
+    list.sort(function (a, b) { return String(b.at || "").localeCompare(String(a.at || "")); });
+    return list;
+  });
+}
+function findDrawn(list, table, sessionStart) {
+  return list.find(function (r) {
+    if (!r || r.deleted) return false;
+    if (Number(r.table) !== Number(table)) return false;
+    return Number(r.sessionStart || 0) === Number(sessionStart || 0);
+  }) || null;
+}
+
+// 桌号 / 场次初始化
+const urlParams = new URLSearchParams(location.search);
+let tableNo = Number(urlParams.get("t") || 0);
+if (!tableNo) {
+  try { tableNo = Number(localStorage.getItem(tableKey) || 0); } catch (e) {}
+}
+if (!tableNo) tableNo = 1;
+let urlSession = Number(urlParams.get("s") || 0);
+let sessionStart = urlSession;
+let currentDrawn = null;
+let staffMode = false;
+let staffPin = "8888";
+let wheelReady = false;
+
+for (var ti = 1; ti <= 6; ti++) {
+  const opt = document.createElement("option");
+  opt.value = ti;
+  opt.textContent = ti + " 号桌";
+  tableSel.appendChild(opt);
+}
+tableSel.value = tableNo;
+
+function staffActive() {
+  let until = 0;
+  try { until = Number(localStorage.getItem(staffUntilKey) || 0); } catch (e) {}
+  return until > Date.now();
+}
+function setStaffMode(on) {
+  if (on) {
+    try { localStorage.setItem(staffUntilKey, String(Date.now() + 30 * 60 * 1000)); } catch (e) {}
+    staffMode = true;
+  } else {
+    try { localStorage.removeItem(staffUntilKey); } catch (e) {}
+    staffMode = false;
+  }
+  staffChip.hidden = !staffMode;
+  result.textContent = staffMode ? "🔓 员工模式：不限次数，抽完照样记录" : "转盘准备好了";
+  checkDrawn();
+}
+// 读员工 PIN（设置节点，默认 8888）
+function loadStaffPin() {
+  return cloudGet(STAFF_PIN_KEY).then(function (row) {
+    if (row && row.value != null && String(row.value).trim()) staffPin = String(row.value).trim();
+    return staffPin;
+  }).catch(function () { return staffPin; });
+}
+function openStaffDialog() {
+  loadStaffPin().then(function () {
+    document.querySelector('#staff-status').hidden = true;
+    document.querySelector('#staffPin').value = "";
+    document.querySelector('#staff-dialog').showModal();
+  });
+}
+document.querySelector('#staff-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  const pin = document.querySelector('#staffPin').value.trim();
+  if (pin && pin === staffPin) {
+    document.querySelector('#staff-dialog').close();
+    setStaffMode(true);
+    result.textContent = "🔓 员工模式已开启";
+  } else {
+    const st = document.querySelector('#staff-status');
+    st.textContent = "PIN 不对，请重试";
+    st.hidden = false;
+  }
+});
+document.querySelector('#staffCancel').addEventListener('click', function () { document.querySelector('#staff-dialog').close(); });
+document.querySelector('#staffBtn').addEventListener('click', openStaffDialog);
+document.querySelector('#staffExit').addEventListener('click', function () { setStaffMode(false); });
+document.querySelector('#recBtn').addEventListener('click', function () {
+  location.href = "抽奖记录.html" + (location.protocol === 'file:' ? '' : '');
+});
+
+// 场次：优先 URL 的 s；和云端桌台对一下，重新开台了就换新的
+function loadSession() {
+  return cloudGet("tableStates/table_" + tableNo).then(function (row) {
+    const cloudS = Number(row && row.sessionStart || 0);
+    if (urlSession && (!cloudS || cloudS === urlSession)) sessionStart = urlSession;
+    else if (cloudS) sessionStart = cloudS;
+    else sessionStart = urlSession || 0;
+    return sessionStart;
+  }).catch(function () {
+    sessionStart = urlSession || 0;
+    return sessionStart;
+  });
+}
+function renderSessionMeta() {
+  const s = Number(sessionStart) || 0;
+  if (s) {
+    const d = new Date(s);
+    sessionMeta.textContent = "本场 " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + " 开始";
+  } else {
+    sessionMeta.textContent = "本桌还没开台";
+  }
+}
+// 检查本场是否已经抽过；员工模式不锁
+function checkDrawn() {
+  if (!wheelReady) { result.textContent = "正在连接…"; return; }
+  if (staffMode) {
+    button.disabled = false;
+    button.textContent = "开始抽奖";
+    result.textContent = "🔓 员工模式：不限次数";
+    return;
+  }
+  loadDayDraws(bizDate(Date.now())).then(function (list) {
+    currentDrawn = findDrawn(list, tableNo, sessionStart);
+    if (currentDrawn) {
+      button.disabled = true;
+      button.textContent = "本场已抽过";
+      result.textContent = "本场已抽：" + currentDrawn.prize + "（每桌每场只能抽一次）";
+      if (currentDrawn.kind === "voucher" && !currentDrawn.registered) {
+        recordStatus.textContent = "这张券还没登记微信名/电话，下次兑奖前要补";
+      }
+    } else {
+      button.disabled = false;
+      button.textContent = "开始抽奖";
+      result.textContent = "转盘准备好了";
+    }
+  });
+}
+function refreshPageState() {
+  renderSessionMeta();
+  return loadSession().then(function () {
+    renderSessionMeta();
+    return checkDrawn();
+  });
+}
+tableSel.addEventListener('change', function () {
+  tableNo = Number(this.value) || 1;
+  try { localStorage.setItem(tableKey, String(tableNo)); } catch (e) {}
+  urlSession = 0;
+  sessionStart = 0;
+  refreshPageState();
+  syncFromCloud();
+});
+
+// 抽奖：出结果 → 写记录（券还要登记）→ 每场一次锁定
+button.addEventListener('click', () => {
+  if (staffMode) {
+    button.disabled = false;
+  } else {
+    button.disabled = true;
+  }
+  document.querySelector('#edit').disabled = true;
+  result.textContent = '转盘转动中…';
+  recordStatus.textContent = "";
+  const index = pickPrize(Math.random());
+  const target = (360 - index * slice) % 360;
+  rotation += 1800 + (target - rotation % 360 + 360) % 360;
+  disk.style.transform = 'rotate(' + rotation + 'deg)';
+  disk.style.setProperty('--label-rotation', -rotation + 'deg');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prize = prizes[index];
+  setTimeout(() => {
+    const isVoucher = !!VOUCHERS[prize];
+    const rec = {
+      id: genId(), at: new Date().toISOString(), day: bizDate(Date.now()),
+      table: tableNo, sessionStart: Number(sessionStart) || 0,
+      sessionKey: tableNo + "-" + (Number(sessionStart) || 0),
+      prize: prize, kind: isVoucher ? "voucher" : "instant",
+      prizes: prizes.slice(), probabilities: probabilities ? probabilities.slice() : null,
+      holder: { name: "", phone: "" }, registered: !isVoucher,
+      expiresOn: isVoucher ? EXPIRES_ON : "",
+      source: staffMode ? "staff" : "sys", device: deviceName(),
+      status: "new", linkedRec: "", edits: [], deleted: false,
+      createdAt: Date.now()
+    };
+    currentDrawn = rec;
+    saveDraw(rec);
+    result.textContent = (staffMode ? "🔓 " : "") + (isVoucher ? "🎫 抽中 " : "恭喜抽中 ") + prize;
+    document.querySelector('#draw-prize').textContent = result.textContent + (staffMode ? "（员工模式，已记录）" : "");
+    const vf = document.querySelector('#voucherForm');
+    if (isVoucher) {
+      vf.classList.add('show');
+      document.querySelector('#vfName').value = "";
+      document.querySelector('#vfPhone').value = "";
+    } else {
+      vf.classList.remove('show');
+    }
+    document.querySelector('#draw-dialog').showModal();
+    if (!staffMode) {
+      button.disabled = true;
+      button.textContent = "本场已抽过";
+    }
+    document.querySelector('#edit').disabled = false;
+  }, reducedMotion ? 0 : 3600);
+});
+function saveVoucherHolder() {
+  if (!currentDrawn || currentDrawn.kind !== "voucher") return;
+  const name = document.querySelector('#vfName').value.trim();
+  const phone = document.querySelector('#vfPhone').value.trim();
+  if (!name && !phone) {
+    recordStatus.textContent = "没填联系方式：这张券标记「未登记」，兑奖前要补";
+    return;
+  }
+  currentDrawn.holder = { name: name, phone: phone };
+  currentDrawn.registered = true;
+  saveDraw(currentDrawn).then(function () {
+    recordStatus.textContent = "持券人已登记：" + (name ? "微信 " + name : "电话 " + phone);
+    document.querySelector('#voucherForm').classList.remove('show');
+  });
+}
+document.querySelector('#vfSave').addEventListener('click', saveVoucherHolder);
+document.querySelector('#vfSkip').addEventListener('click', function () {
+  document.querySelector('#voucherForm').classList.remove('show');
+  recordStatus.textContent = "已记录，券未登记持券人（兑奖前要补）";
+});
+
+// ===== 奖项编辑（沿用）=====
 const edit = document.querySelector('#edit');
 const editor = document.querySelector('#editor');
 const form = document.querySelector('#prize-form');
@@ -238,7 +555,7 @@ form.addEventListener('submit', event => {
     stored = false;
   }
   clearPending();
-  cloudPut(payload).then(function () {
+  cloudPut(CLOUD_NODE, { id: "set_wheel", key: CLOUD_LABEL, value: JSON.stringify(payload) }).then(function () {
     clearPending();
     result.textContent = '奖项已保存，全店共享';
   }).catch(function () {
@@ -253,37 +570,37 @@ form.addEventListener('submit', event => {
   editor.close();
 });
 
-button.addEventListener('click', () => {
-  button.disabled = true; edit.disabled = true;
-  result.textContent = '转盘转动中…';
-  const index = pickPrize(Math.random());
-  const target = (360 - index * slice) % 360;
-  rotation += 1800 + (target - rotation % 360 + 360) % 360;
-  disk.style.transform = 'rotate(' + rotation + 'deg)';
-  disk.style.setProperty('--label-rotation', -rotation + 'deg');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  setTimeout(() => {
-    result.textContent = prizes[index] === '谢谢参与' ? '谢谢参与，下次好运！' : '恭喜抽中 ' + prizes[index];
-    button.disabled = false; edit.disabled = false;
-    button.textContent = '再转一次';
-    document.querySelector('#draw-prize').textContent = result.textContent;
-    document.querySelector('#draw-dialog').showModal();
-  }, reducedMotion ? 0 : 3600);
-});
-
 // 刷新页面（重新读云端奖项）/ 关闭退回系统
 document.querySelector('#reloadBtn').addEventListener('click', function () { location.reload(); });
 document.querySelector('#closeBtn').addEventListener('click', function () {
   try { window.close(); } catch (e) {}
   setTimeout(function () {
     if (window.closed) return;
-    if (window.top !== window.self) return;   // 预览用的 iframe 里不跳转
+    if (window.top !== window.self) return;
     location.href = (location.protocol === 'file:') ? 'mahjong-timer.html' : 'index.html';
   }, 300);
 });
+
+// 启动
+syncFromCloud();
+flushDrawQueue();
+setInterval(function () {
+  if (document.visibilityState === "visible" && !editor.open) syncFromCloud();
+}, 20000);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { syncFromCloud(); flushDrawQueue(); checkDrawn(); } });
+window.addEventListener("focus", function () { flushDrawQueue(); });
+setInterval(flushDrawQueue, 30000);
+setInterval(function () { if (document.visibilityState === "visible") checkDrawn(); }, 60000);
+staffMode = staffActive();
+staffChip.hidden = !staffMode;
 button.disabled = false;
 edit.disabled = false;
-result.textContent = '转盘准备好了';
+renderSessionMeta();
+loadStaffPin().then(function () {
+  return refreshPageState();
+}).then(function () {
+  wheelReady = true;
+  return checkDrawn();
+});
 </script>
 </html>
-
