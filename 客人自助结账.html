@@ -292,6 +292,7 @@
     cart: {},
     stopTs: 0,
     mode: "", member: null, snackMode: "",
+    memberUsed: 0,            // 会员卡实际扣了多少（余额不够时 < 台费，剩下的转账）
     payAud: 0, payCh: "", receipt: "", syncedExtras: [], goodsFilter: "all",
     stockCache: {}, syncedCart: {},
     busy: false,
@@ -390,21 +391,54 @@
       };
     }).filter(function (g) { return g.price > 0; });
   }
+  // ⚠️ memberRows 是【流水表】：一个会员有很多行，行上的 deleted 只表示
+  //    「这一笔流水被软删了」（店里删错扣款时留后路，软删不真删）。
+  //    它【不是】「这个会员没了」—— 主系统删会员是把这个会员的行全部删掉。
+  //    以前这里把 deleted 当成会员删除，导致「扣过款又撤销」的会员整个搜不到
+  //    （线上真实案例：qqgg、赵耀，都有一笔被软删的台费）。
   function parseMembers(rows) {
     var map = {};
     var arr = rows ? (Array.isArray(rows) ? rows : Object.keys(rows).map(function (k) { return rows[k]; })) : [];
     arr.forEach(function (r) {
       if (!r || !r.memberId) return;
-      var m = map[r.memberId] || (map[r.memberId] = { id: r.memberId, name: "", phone: "", sid: "", bal: 0, deleted: false });
+      var m = map[r.memberId] || (map[r.memberId] = { id: r.memberId, name: "", phone: "", sid: "", rows: [] });
       if (r.name) m.name = r.name;
       if (r.phone) m.phone = r.phone;
       if (r.sid) m.sid = String(r.sid);
-      if (r.deleted) m.deleted = true;
-      if (r.rechargeDate) m.bal += num(r.creditedAmount != null ? r.creditedAmount : r.payAmount, 0);
-      if (r.deductDate) m.bal -= num(r.deductAmount, 0);
-      if (r.adjustAmount) m.bal += num(r.adjustAmount, 0);
+      m.rows.push(r);
     });
-    return Object.keys(map).map(function (k) { return map[k]; }).filter(function (m) { return !m.deleted && m.name; });
+    return Object.keys(map).map(function (k) { return map[k]; })
+      .filter(function (m) { return m.name; })        // 连名字都没有的 = 脏数据，不要
+      .map(function (m) {
+        return { id: m.id, sid: m.sid, name: m.name, phone: m.phone, bal: memberBalance(m.rows), deleted: false };
+      });
+  }
+  // 余额：和主系统 app.js「拉云端会员」那套算法保持一致，免得客人看到的是另一个数
+  //   ① 按日期+时间排序，软删的行跳过（否则删掉的扣款会被算回去）
+  //   ② 充值 / 余额调整（带正负）/ 扣款 逐笔累加
+  //   ③ 累加中途出现负数 = 老数据缺口（开卡余额在流水开始之前）→ 用行里记着的 balance
+  //   ④ 和行里的 balance 差不到 $1 → 当成人手调过的，用行里的
+  function memberBalance(rows) {
+    var keyOf = function (r) { return (r.rechargeDate || r.deductDate || "") + (r.rechargeTime || r.deductTime || ""); };
+    var list = rows.filter(function (r) { return r && !r.deleted; });
+    list.sort(function (a, b) {
+      var x = keyOf(a), y = keyOf(b);
+      return x < y ? -1 : (x > y ? 1 : 0);
+    });
+    var run = 0, broke = false, liveN = 0, stored = 0;
+    list.forEach(function (r) {
+      liveN++;
+      var pay = num(r.payAmount, null), cred = num(r.creditedAmount, null),
+          ded = num(r.deductAmount, null), adj = num(r.adjustAmount, null);
+      if (pay != null || cred != null) run = round2(run + (cred != null ? cred : pay));
+      else if (adj != null) run = round2(run + adj);
+      else if (ded != null) run = round2(run - ded);
+      var b = num(r.balance, null);
+      if (b != null) stored = b;
+      if (run < -0.005) broke = true;               // 算出负数 = 流水有缺口，别信累加
+    });
+    if (!liveN || broke || Math.abs(run - stored) < 1) return round2(stored);
+    return round2(run);
   }
 
   // 演示模式：直接读本机主系统（mahjong_timer_v4）的会员名单 / 商品，和系统里看到的一致
@@ -464,13 +498,14 @@
   }
 
   // 客人走到哪一步要记住（刷新 / 切出去再回来，回到同一步）
-  var STEP_OK = ["bill", "goods", "stopConfirm", "mode", "memberPick", "memberConfirm", "memberSnack", "pay", "wait"];
+  var STEP_OK = ["bill", "goods", "stopConfirm", "mode", "memberPick", "memberConfirm", "memberRest", "memberSnack", "pay", "wait"];
   function saveStep() {
     try {
       if (STEP_OK.indexOf(S.step) < 0) return;   // load / error / open 这些不覆盖已记住的步骤
       sessionStorage.setItem("mj_guest_step", JSON.stringify({
         tableNo: S.tableNo, step: S.step, cart: S.cart || {}, mode: S.mode || "",
         memberId: S.member ? S.member.id : "", snackMode: S.snackMode || "",
+        memberUsed: Number(S.memberUsed) || 0,
         payCh: S.payCh || "", payAud: S.payAud || 0, receipt: S.receipt || "",
         syncedExtras: S.syncedExtras || [],
         stopTs: S.stopTs || 0, result: S.result || null
@@ -491,12 +526,13 @@
     S.payAud = Number(s0.payAud) || 0;
     S.receipt = s0.receipt || "";
     S.stopTs = Number(s0.stopTs) || 0;
+    S.memberUsed = Number(s0.memberUsed) || 0;      // 已经扣过的钱不能因为刷新再扣一次
     S.result = s0.result || null;
     if (s0.memberId) {
       S.member = S.members.filter(function (m) { return m.id === s0.memberId; })[0] || null;
     }
     var st = s0.step;
-    if ((st === "memberConfirm" || st === "memberSnack") && !S.member) st = "memberPick";
+    if ((st === "memberConfirm" || st === "memberRest" || st === "memberSnack") && !S.member) st = "memberPick";
     if (st === "pay" && !S.mode) st = "bill";
     S.step = st;
     return true;
@@ -506,7 +542,9 @@
     if (S.step === "goods" || S.step === "stopConfirm" || S.step === "mode") return "bill";
     if (S.step === "memberPick") return "mode";
     if (S.step === "memberConfirm") return "memberPick";
-    if (S.step === "pay") return S.mode === "member" ? "memberSnack" : "mode";
+    // 已经扣过卡里的钱了：不能退回重选会员，只能往回退到选渠道那一步
+    if (S.step === "memberRest") return "";
+    if (S.step === "pay") return S.mode === "member" ? (restDue() > 0.005 ? "memberRest" : "memberSnack") : "mode";
     return "";
   }
 
@@ -662,6 +700,10 @@
     return round2(sum);
   }
   function billTotal() { return round2(fareOf() + cartTotal()); }
+  // 会员卡扣完之后还剩多少台费要转账（余额够扣就是 0）
+  function restDue() { return Math.max(0, round2(fareOf() - (Number(S.memberUsed) || 0))); }
+  // 这一笔要客人自己转账的总额 = 台费差额 + 零食（余额不够时合成一笔，只转一次）
+  function payDue() { return round2(restDue() + cartTotal()); }
   function cntItems() {
     var n = 0;
     mergedExtras().forEach(function (x) { n += (Number(x.qty) || 0); });
@@ -815,7 +857,7 @@
         '<button class="choice" data-act="mode" data-ch="aud"><span class="ic">🇦🇺</span><span>澳币转账<small>' + money(billTotal()) + ' · 银行转账</small></span></button>' +
         '<button class="choice" data-act="mode" data-ch="wx"><span class="ic">💬</span><span>微信<small>' + cny(round2(billTotal() * S.fx)) + '</small></span></button>' +
         '<button class="choice" data-act="mode" data-ch="ali"><span class="ic">💙</span><span>支付宝<small>' + cny(round2(billTotal() * S.fx)) + '</small></span></button>' +
-        '<button class="choice" data-act="mode" data-ch="member"><span class="ic">🎫</span><span>会员扣卡<small>只扣台费 ' + money(fareOf()) + '，零食另付</small></span></button>' +
+        '<button class="choice" data-act="mode" data-ch="member"><span class="ic">🎫</span><span>会员扣卡<small>台费 ' + money(fareOf()) + '，余额不够可转账</small></span></button>' +
         '</div>' +
         '<button class="btn ghost" data-act="resume" style="margin-top:10px;">← 继续打一会（还没打完）</button>';
     } else if (step === "memberPick") {
@@ -825,19 +867,34 @@
         '<button class="btn ghost" data-act="back">返回</button>';
     } else if (step === "memberConfirm") {
       var m = S.member;
+      // ★ 余额不够扣台费：先扣完卡里所有钱，剩下的（台费差额 + 零食）合成一笔转运费
+      var balNow = round2(Number(m.bal) || 0);
+      var canFull = balNow >= round2(fareOf()) - 0.005;
+      var shortRest = canFull ? 0 : round2(fareOf() - Math.max(0, balNow));
       html =
         '<div class="member"><div class="name">' + esc(m.name) + ' <span class="vip">会员</span></div>' +
         '<div class="sub">会员 ID ' + esc(m.sid || "未设") + ' · 余额 ' + money(m.bal) + '</div>' +
         '<div class="bal"><b>' + money(m.bal) + '</b><span>当前余额</span></div>' +
-        '<div class="after">扣台费 ' + money(fareOf()) + ' 后余额 ' + money(round2(m.bal - fareOf())) + '</div></div>' +
+        (canFull
+          ? '<div class="after">扣台费 ' + money(fareOf()) + ' 后余额 ' + money(round2(m.bal - fareOf())) + '</div></div>'
+          : '<div class="after" style="color:#b45309;">余额不够扣台费：先扣完 ' + money(Math.max(0, balNow)) +
+            '，剩下 ' + money(shortRest) + ' 转账付</div></div>') +
         '<div class="card">' +
         '<div class="row"><span>台费</span><b>' + money(fareOf()) + '</b></div>' +
+        (canFull ? "" :
+          '<div class="row"><span>会员卡扣</span><b>' + money(Math.max(0, balNow)) + '</b></div>' +
+          '<div class="row"><span>还要转账</span><b>' + money(shortRest) + '</b></div>') +
         (cartTotal() > 0 ? '<div class="row"><span>零食（另付）</span><b>' + money(cartTotal()) + '</b></div>' : "") +
         '<div class="div"></div>' +
         '<div class="row"><span>合计</span><span class="total">' + money(billTotal()) + '</span></div>' +
         '</div>' +
-        '<div class="hint" style="margin:0 4px 10px;">会员卡里的钱只能扣台费；零食 ' + money(cartTotal()) + ' 单独付。</div>' +
-        '<button class="btn" data-act="deduct">扣台费 ' + money(fareOf()) + '</button>' +
+        (canFull
+          ? '<div class="hint" style="margin:0 4px 10px;">会员卡里的钱只能扣台费；零食 ' + money(cartTotal()) + ' 单独付。</div>'
+          : '<div class="hint" style="margin:0 4px 10px;">会员卡里的钱先扣完；剩下的 ' + money(shortRest) +
+            '（有零食就一起算上）用微信 / 支付宝 / 转账付。</div>') +
+        (canFull
+          ? '<button class="btn" data-act="deduct">扣台费 ' + money(fareOf()) + '</button>'
+          : '<button class="btn" data-act="deduct">扣 ' + money(Math.max(0, balNow)) + '，剩下 ' + money(shortRest) + ' 转账</button>') +
         '<button class="btn ghost" data-act="reselect">不是我，重新搜</button>';
     } else if (step === "memberSnack") {
       html = '<div class="center" style="padding:20px 16px 6px;"><div class="check">✓</div><b>台费已扣</b>' +
@@ -851,11 +908,34 @@
         '<button class="choice" data-act="snackMode" data-ch="ali"><span class="ic">💙</span><span>支付宝<small>' + cny(round2(cartTotal() * S.fx)) + '</small></span></button>' +
         '<button class="choice" data-act="snackMode" data-ch="aud"><span class="ic">🇦🇺</span><span>澳币转账<small>' + money(cartTotal()) + ' · 银行转账</small></span></button>' +
         '</div>';
+    } else if (step === "memberRest") {
+      // ★ 会员卡扣完了还不够：剩下的台费差额（+ 零食）合成一笔，让客人选渠道转账
+      var dueNow = payDue();
+      html = '<div class="center" style="padding:18px 16px 4px;"><div class="check" style="background:#b45309;">!</div>' +
+        '<b>会员卡余额不够</b>' +
+        '<p>卡里的 ' + money(S.memberUsed) + ' 已扣完，还有 <b>' + money(dueNow) + '</b> 要付</p></div>' +
+        '<div class="card">' +
+        '<div class="row"><span>台费</span><b>' + money(fareOf()) + '</b></div>' +
+        '<div class="row"><span>会员卡已扣</span><b>-' + money(S.memberUsed) + '</b></div>' +
+        (cartTotal() > 0 ? '<div class="row"><span>零食饮料</span><b>' + money(cartTotal()) + '</b></div>' : "") +
+        '<div class="div"></div>' +
+        '<div class="row"><span>还要付</span><span class="total">' + money(dueNow) + '</span></div>' +
+        '</div>' +
+        '<div class="hint" style="margin:0 4px 10px;">选一种付完就能走；这一笔付完就齐了。扣多了找店员，店员能把钱退回卡里。</div>' +
+        '<div class="choices">' +
+        '<button class="choice" data-act="restMode" data-ch="wx"><span class="ic">💬</span><span>微信<small>' + cny(round2(dueNow * S.fx)) + '</small></span></button>' +
+        '<button class="choice" data-act="restMode" data-ch="ali"><span class="ic">💙</span><span>支付宝<small>' + cny(round2(dueNow * S.fx)) + '</small></span></button>' +
+        '<button class="choice" data-act="restMode" data-ch="aud"><span class="ic">🇦🇺</span><span>澳币转账<small>' + money(dueNow) + ' · 银行转账</small></span></button>' +
+        '</div>';
     } else if (step === "pay") {
       html = payView();
     } else if (step === "wait") {
       html = '<div class="center"><div class="check">✓</div><b>可以走了</b>' +
-        '<p>' + (S.mode === "member" ? "台费已从会员余额扣掉，零食已报付" : "已经告诉店长收到付款") + '<br>明早对账，对不上店里会联系你。</p>' +
+        '<p>' + (S.mode === "member"
+          ? (restDue() > 0.005
+            ? "会员卡扣完 " + money(S.memberUsed) + "，剩下的 " + money(payDue()) + " 已经转账报付"
+            : ("台费已从会员余额扣掉" + (cartTotal() > 0 ? "，零食已报付" : "")))
+          : "已经告诉店长收到付款") + '<br>明早对账，对不上店里会联系你。</p>' +
         '<div class="box">' + paySummary() + '</div>' +
         '<button class="btn ghost" data-act="viewBill" style="margin-top:12px;">📄 看账单</button>' +
         (DEMO ? '<div class="hint" style="margin-top:12px;">（演示模式）这条报付已经写进本机：回到 <b>mahjong-timer.html</b> 按一下刷新，' +
@@ -874,7 +954,9 @@
   function payView() {
     var aud = S.payAud, ch = S.payCh;
     var chName = ch === "wx" ? "微信" : (ch === "ali" ? "支付宝" : "澳币转账");
-    var head = '<div class="hint" style="margin:0 0 10px;">' + (S.mode === "member" ? "付零食" : "整单付款") + ' · ' + chName + '</div>';
+    var head = '<div class="hint" style="margin:0 0 10px;">' +
+      (S.mode === "member" ? (restDue() > 0.005 ? "付剩下的台费 + 零食" : "付零食") : "整单付款") +
+      ' · ' + chName + '</div>';
     var body;
     if (ch === "aud") {
       body = '<div class="bank">' +
@@ -913,8 +995,19 @@
 
   function paySummary() {
     if (S.mode === "member") {
-      return '<div class="row"><span>台费（会员扣卡）</span><b>' + money(fareOf()) + '</b></div>' +
-        (cartTotal() > 0 ? '<div class="row"><span>零食（' + (S.snackMode === "aud" ? "澳币转账" : (S.snackMode === "ali" ? "支付宝" : "微信")) + '）</span><b>' + (S.snackMode === "aud" ? money(cartTotal()) : cny(round2(cartTotal() * S.fx))) + '</b></div>' : "");
+      var usedM = round2(Number(S.memberUsed) || 0);
+      var restM = restDue();
+      var chM = S.snackMode === "aud" ? "澳币转账" : (S.snackMode === "ali" ? "支付宝" : "微信");
+      var htmlM = '<div class="row"><span>台费（会员卡扣）</span><b>' + money(usedM) + '</b></div>';
+      if (restM > 0.005) {
+        htmlM += '<div class="row"><span>台费差额（' + chM + '）</span><b>' +
+          (S.snackMode === "aud" ? money(restM) : cny(round2(restM * S.fx))) + '</b></div>';
+      }
+      if (cartTotal() > 0) {
+        htmlM += '<div class="row"><span>零食（' + chM + '）</span><b>' +
+          (S.snackMode === "aud" ? money(cartTotal()) : cny(round2(cartTotal() * S.fx))) + '</b></div>';
+      }
+      return htmlM;
     }
     var m = S.mode === "aud" ? "澳币转账" : (S.mode === "ali" ? "支付宝" : "微信");
     return '<div class="row"><span>收款（' + m + '）</span><b>' + (S.mode === "aud" ? money(billTotal()) : cny(round2(billTotal() * S.fx))) + '</b></div>';
@@ -1008,21 +1101,28 @@
       items: items,
       mode: g.mode != null ? g.mode : S.mode,
       member: S.member,
+      memberUsed: g.memberBalanceUsed != null ? round2(Number(g.memberBalanceUsed) || 0) : round2(Number(S.memberUsed) || 0),
       channel: g.mode === "member" ? g.snackMode : (g.mode || S.mode)
     };
   }
   function openBillView() {
     var d = billData();
     if (!d.start) return;
-    var chName = d.mode === "member" ? ("会员扣卡" + (d.member ? " · " + d.member.name : "") + (d.channel && d.channel !== "aud" ? " + 零食" + (d.channel === "ali" ? "支付宝" : "微信") : "")) :
-      (d.mode === "aud" ? "澳币转账" : (d.mode === "ali" ? "支付宝" : "微信"));
+    var chTxt = d.channel === "aud" ? "澳币转账" : (d.channel === "ali" ? "支付宝" : "微信");
+    var restD = Math.max(0, round2(d.fare - (Number(d.memberUsed) || 0)));
+    var chName = d.mode === "member"
+      ? ("会员卡扣" + (d.member ? " · " + d.member.name : "") +
+         (restD > 0.005 ? " + 差额" + chTxt : "") +
+         (d.snack > 0.005 && d.channel && d.channel !== "aud" ? " + 零食" + (d.channel === "ali" ? "支付宝" : "微信") : ""))
+      : (d.mode === "aud" ? "澳币转账" : (d.mode === "ali" ? "支付宝" : "微信"));
     var ov = document.createElement("div");
     ov.className = "bill-veil";
     ov.innerHTML = '<div class="bill-card">' +
       '<div class="bill-title">' + esc(d.tableName) + ' · 账单</div>' +
       '<div class="bill-sub">' + esc(fmtDate(d.start)) + '</div>' +
       '<div class="b-row"><span>时间</span><b>' + fmtHM(d.start) + ' – ' + fmtHM(d.end) + '（' + durText(d.end - d.start) + '）</b></div>' +
-      '<div class="b-row"><span>台费</span><b>' + money(d.fare) + (d.mode === "member" ? "（会员卡已扣）" : "") + '</b></div>' +
+      '<div class="b-row"><span>台费</span><b>' + money(d.fare) + (d.mode === "member" ? "（会员卡扣 " + money(d.memberUsed) + "）" : "") + '</b></div>' +
+      (restD > 0.005 ? '<div class="b-row"><span>台费差额（' + chTxt + '）</span><b>' + (d.channel === "aud" ? money(restD) : cny(round2(restD * S.fx))) + '</b></div>' : "") +
       '<div class="b-row"><span>零食饮料</span><b>' + money(d.snack) + '</b></div>' +
       (d.items.length ? '<div class="b-items">' + d.items.map(function (it) {
         return '<div class="b-item"><span>' + esc(it.name) + ' × ' + it.qty + '</span><span>' + money(it.price * it.qty) + '</span></div>';
@@ -1121,6 +1221,8 @@
     },
     reselect: function () { S.step = "memberPick"; render(); },
     deduct: function () { doDeduct().then(function () { doAfterMember(); }); },
+    // ★ 会员卡扣完还不够：剩下的（差额 + 零食）选渠道转账
+    restMode: function (ds) { S.snackMode = ds.ch; S.payAud = payDue(); S.payCh = ds.ch; S.step = "pay"; render(); },
     snackMode: function (ds) { S.snackMode = ds.ch; S.payAud = cartTotal(); S.payCh = ds.ch; S.step = "pay"; render(); },
     ch: function (ds) { S.payCh = ds.ch; S.receipt = ""; render(); },
     uploadReceipt: function () { var inp = $("#receiptFile"); if (inp) inp.click(); },
@@ -1283,25 +1385,33 @@
 
   function doDeduct() {
     if (!S.member) return Promise.resolve();
-    var fare = fareOf();
+    if (S.memberUsed > 0.005) return Promise.resolve();      // 已经扣过了（连点两下也不会扣两次）
+    var fare = round2(fareOf());
     if (fare <= 0) return Promise.resolve();
+    var bal = round2(Number(S.member.bal) || 0);
+    // ★ 余额不够扣全额台费 → 扣完卡里所有的钱（余额扣到 0，不会扣成负数），剩下的让客人转账
+    var amt = bal >= fare - 0.005 ? fare : Math.max(0, bal);
+    S.memberUsed = round2(amt);
+    if (S.memberUsed <= 0.005) { S.memberUsed = 0; return Promise.resolve(); }   // 卡里本来就没钱：不写扣款流水
     var row = {
       id: memberRowId(), memberId: S.member.id, name: S.member.name, phone: S.member.phone || "",
       sid: S.member.sid || "",
       rechargeDate: "", payAmount: "", creditedAmount: "",
       deductDate: fmtDate(Date.now()), deductTime: fmtHM(Date.now()),
-      deductAmount: fare, balance: round2(S.member.bal - fare),
-      note: "台费 · " + S.tableName + " · 凌晨自助",
+      deductAmount: amt, balance: round2(bal - amt),
+      note: "台费 · " + S.tableName + " · 凌晨自助" + (amt < fare - 0.005 ? "（余额不足，扣完）" : ""),
       deleted: ""
     };
-    S.member.bal = round2(S.member.bal - fare);
+    S.member.bal = round2(bal - amt);
     if (DEMO) return Promise.resolve();
     return fbWrite("memberRows/" + row.id, row).catch(function () {});
   }
 
   function doAfterMember() {
+    // 会员卡扣完还不够 → 剩下的（台费差额 + 零食）合成一笔让客人转账
+    if (restDue() > 0.005) { S.step = "memberRest"; render(); return; }
     if (cartTotal() <= 0) {
-      submitPay("member", fareOf()).then(function () { S.step = "wait"; render(); });
+      submitPay("member", 0).then(function () { S.step = "wait"; render(); });
       return;
     }
     S.step = "memberSnack"; render();
@@ -1321,7 +1431,9 @@
       memberId: S.member ? S.member.id : "",
       memberName: S.member ? S.member.name : "",
       memberSid: S.member ? (S.member.sid || "") : "",
-      memberFare: mode === "member" ? fareOf() : 0,
+      // ★ 会员卡【实际】扣了多少（余额不够时 = 卡里全部余额，剩下的走转账）
+      memberFare: mode === "member" ? round2(Number(S.memberUsed) || 0) : 0,
+      memberBalanceUsed: mode === "member" ? round2(Number(S.memberUsed) || 0) : 0,
       snackMode: mode === "member" ? S.snackMode : "",
       status: "wait",
       createdAt: Date.now(),

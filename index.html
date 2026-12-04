@@ -6198,7 +6198,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.64.4";
+  var APP_VER = "v3.65.0";
   var APP_DATE = "2026-12-05";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6210,6 +6210,14 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.65.0", date: "2026-12-05", sum: "自助结账修会员搜索，余额不够改分笔付", items: [
+      "修复 自助结账搜不到部分会员，流水行上的 `deleted` 只表示那一笔被软删，以前被当成「会员已删除」把整位会员藏起来，现在只跳过该笔流水",
+      "修复 自助结账会员余额算错，以前把所有流水（含被软删的）直接加减，同一个人会显示成负数（qqgg 显示 -$418.93），现在按日期加时间排序、跳过软删行逐笔累加，和主系统口径一致（$408.93）",
+      "新增 会员卡余额不够扣台费时先扣完余额，剩下的台费差额与零食合成一笔，客人选微信、支付宝或澳币转账，只转一次",
+      "新增 待对账按「会员卡实扣 + 差额转账」显示，实收默认填客人转来的金额，入账台费记全额、会员抵扣按实扣、明细写「台费差额」",
+      "调整 「账不对，退回桌台」只退回实扣的金额，不再按整笔台费退款",
+      "测试 界面测试新增 `case_guest_pay_short`，覆盖待对账显示、入账记录与退回退款"
+    ] },
     { ver: "v3.64.4", date: "2026-12-05", sum: "抽奖记录也改成系统内弹窗", items: [
       "调整 顶部「🎁 抽奖记录」不再新开标签页，改成系统内弹窗（iframe 加载记录页），点遮罩与 Esc 不自动关闭，只有 ✕ 关闭",
       "调整 抽奖弹窗里去掉「🎁 抽奖记录」按钮（入口统一放页头）",
@@ -6287,11 +6295,6 @@ body.dark .rec-wheel { color:#86efac; }
       "调整 客人页「上一步」改成固定悬浮在屏幕左上角，滚动页面不跟着动",
       "调整 有上一步按钮的页面头部自动留出位置，不遮挡店名",
       "测试 滚动 300px 后按钮位置仍固定"
-    ] },
-    { ver: "v3.61.10", date: "2026-11-30", sum: "客人勾零食同步扣库存，清除挂账不再加多", items: [
-      "修复 客人在客人页勾选零食饮料时没有从云端库存扣减，导致清除挂账时库存反而加多",
-      "调整 客人勾选按数量扣库存，减少或取消勾选时加回，演示模式同步本机库存",
-      "测试 本地验证勾 2 → 库存 8、减 1 → 9、取消 → 10"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -6947,9 +6950,36 @@ body.dark .rec-wheel { color:#86efac; }
       localStorage.setItem("mj_demo_guestpay", JSON.stringify(arr));
     } catch (e) {}
   }
+  // ★ 会员卡【实际】扣了多少：新记录带 memberBalanceUsed（余额不够时 = 卡里全部余额）；
+  //   老记录没有这个字段 → 当时就是全额台费（老版本余额不够也会硬扣成负数，现在不会了）
+  function gpMemberUsed(g) {
+    if (!g || g.mode !== "member") return 0;
+    if (g.memberBalanceUsed != null) {
+      var v = Number(g.memberBalanceUsed);
+      if (isFinite(v)) return round2(Math.max(0, v));
+    }
+    return round2(Number(g.fare) || 0);
+  }
+  // ★ 还要客人转账多少：非会员 = 整单；会员 = 整单 − 会员卡扣掉的（余额不够时 = 差额 + 零食）
+  function gpDue(g) {
+    if (!g) return 0;
+    if (g.mode !== "member") return round2(Number(g.total) || 0);
+    var d = round2((Number(g.total) || 0) - gpMemberUsed(g));
+    return d > 0.005 ? d : 0;
+  }
+  // 会员卡没扣够、还差多少台费
+  function gpSurplus(g) {
+    if (!g || g.mode !== "member") return 0;
+    var s = round2((Number(g.fare) || 0) - gpMemberUsed(g));
+    return s > 0.005 ? s : 0;
+  }
   function gpModeText(g) {
     if (g.mode === "member") {
-      return "会员扣卡 · " + (g.memberName || "会员") + (g.memberSid ? "（" + g.memberSid + "）" : "");
+      var t = "会员扣卡 · " + (g.memberName || "会员") + (g.memberSid ? "（" + g.memberSid + "）" : "");
+      if (gpSurplus(g) > 0.005) {
+        t += " ＋ " + (gpChannel(g) === "aud" ? "澳币转账" : (gpChannel(g) === "ali" ? "支付宝" : "微信")) + "补差额";
+      }
+      return t;
     }
     return g.mode === "aud" ? "澳币转账" : (g.mode === "ali" ? "支付宝" : "微信");
   }
@@ -6971,10 +7001,20 @@ body.dark .rec-wheel { color:#86efac; }
     var isMem = g.mode === "member";
     var fare = round2(Number(g.fare) || 0);
     var snack = round2(Number(g.snack) || 0);
+    var chTxt = gpChannel(g) === "aud" ? "澳币转账" : (gpChannel(g) === "ali" ? "支付宝" : "微信");
     if (!isMem) {
       var total = round2(Number(g.total) || 0);
       if (g.mode === "aud") return "台费 " + fmtMoney(fare) + " ＋ 零食 " + fmtMoney(snack) + " ＝ 合计 " + fmtMoney(total);
       return "台费 " + fmtMoney(fare) + " ＋ 零食 " + fmtMoney(snack) + " ＝ 合计 " + ("¥" + round2(Number(g.amountCny) || 0).toFixed(2));
+    }
+    var used = gpMemberUsed(g);
+    var surplus = gpSurplus(g);
+    if (surplus > 0.005) {
+      // ★ 余额不够扣台费：卡里扣完 + 剩下的（差额 + 零食）让客人转一笔
+      var out = "台费 " + fmtMoney(fare) + "（会员卡 " + fmtMoney(used) + " ＋ " + chTxt + " " +
+        (gpChannel(g) === "aud" ? fmtMoney(surplus) : ("¥" + round2(surplus * (Number(state.fxRate) || 0)).toFixed(2))) + "）";
+      if (snack > 0.005) out += " ＋ 零食 " + fmtMoney(snack);
+      return out;
     }
     var fareTxt = fmtMoney(fare) + (isMem ? "（会员扣卡）" : "");
     if (snack <= 0.005) return fareTxt;
@@ -7028,8 +7068,13 @@ body.dark .rec-wheel { color:#86efac; }
     var snack = round2(Number(g.snack) || 0);
     var total = round2(Number(g.total) || 0);
     if (isMem) {
-      out.push({ amount: fare, payType: "member", memberId: g.memberId || "", memberName: g.memberName || "", due: fare, fee: 0, rmb: null, item: "台费" });
-      if (snack > 0.005) out.push(gpTransferPart(snack, g.snackMode || "wx", "零食", gpSnackCny(g)));
+      var usedP = gpMemberUsed(g);
+      if (usedP > 0.005) out.push({ amount: usedP, payType: "member", memberId: g.memberId || "", memberName: g.memberName || "", due: usedP, fee: 0, rmb: null, item: "台费" });
+      var dueP = gpDue(g);
+      if (dueP > 0.005) {
+        var itemP = gpSurplus(g) > 0.005 ? (snack > 0.005 ? "台费差额+零食" : "台费差额") : "零食";
+        out.push(gpTransferPart(dueP, g.snackMode || "wx", itemP, gpSnackCny(g)));
+      }
     } else {
       out.push(gpTransferPart(total, g.mode || "wx", "台费+零食", Number(g.amountCny) || null));
     }
@@ -7038,7 +7083,7 @@ body.dark .rec-wheel { color:#86efac; }
   function guestPayConfirm(g) {
     if (!g) return;
     var isMem = g.mode === "member";
-    var dueAud = isMem ? round2(Number(g.snack) || 0) : round2(Number(g.total) || 0);
+    var dueAud = gpDue(g);
     var payAud, payCny = null;
     if (g.paidCny != null) {
       // 人民币渠道：实收填的是人民币
@@ -7052,7 +7097,7 @@ body.dark .rec-wheel { color:#86efac; }
     var pay = payAud;
     var short = round2(dueAud - pay);
     var grand = round2(Number(g.total) || 0);
-    var balanceUsed = isMem ? round2(Number(g.fare) || 0) : 0;
+    var balanceUsed = gpMemberUsed(g);
     var collected = round2(balanceUsed + pay);
     var parts = gpPartsForPay(g, pay, payCny);
     var cashSum = 0, rmbSum = 0, rmbActual = 0;
@@ -7060,7 +7105,7 @@ body.dark .rec-wheel { color:#86efac; }
       if (p.payType === "cash") cashSum = round2(cashSum + p.due);
       if (p.payType === "rmb") { rmbSum = round2(rmbSum + p.due); rmbActual = round2(rmbActual + (p.rmb || 0)); }
     });
-    var payType = isMem ? (pay > 0.005 ? "mixed" : "member") : (g.mode === "aud" ? "cash" : "rmb");
+    var payType = isMem ? (pay > 0.005 ? (balanceUsed > 0.005 ? "mixed" : (g.snackMode === "aud" ? "cash" : "rmb")) : "member") : (g.mode === "aud" ? "cash" : "rmb");
     var startTs = Number(g.startedAt) || 0;
     var endTs = Number(g.createdAt) || Date.now();
     var ms = startTs ? Math.max(0, endTs - startTs) : 0;
@@ -7138,15 +7183,18 @@ body.dark .rec-wheel { color:#86efac; }
     var ch = gpChannel(g);
     return ch === "wx" || ch === "ali";
   }
-  // 要不要填实收：只有「会员扣卡 + 有零食」或「非会员」才需要；会员只扣台费就没什么可填的
+  // 要不要填实收：会员卡扣完还差钱（含零食）就要；台费卡里扣干净且没零食就没什么可填的
   function gpNeedPay(g) {
-    if (g.mode !== "member") return true;
-    return round2(Number(g.snack) || 0) > 0.005;
+    return gpDue(g) > 0.005;
   }
   function gpDefaultPay(g) {
-    var isMem = g.mode === "member";
-    if (gpChannelIsCny(g)) return round2(Number(g.amountCny) || 0);   // 人民币：实收填人民币
-    return round2(isMem ? (Number(g.snack) || 0) : (Number(g.total) || 0));   // 澳币：实收填澳币
+    var due = gpDue(g);
+    if (gpChannelIsCny(g)) {
+      var cny = round2(Number(g.amountCny) || 0);                     // 人民币：实收填人民币
+      if (cny > 0.005) return cny;
+      return round2(due * (Number(state.fxRate) || 0));
+    }
+    return round2(due);                                               // 澳币：实收填澳币
   }
   function gpShowReceipt(g) {
     if (!g || !g.receipt) return;
@@ -7163,15 +7211,18 @@ body.dark .rec-wheel { color:#86efac; }
     var out = [];
     var isMem = g.mode === "member";
     // 实收和客人报的金额一致时，用客人页算好的人民币（汇率可能已经变了，别重算出入）
-    var sameAsReported = Math.abs(pay - (isMem ? (Number(g.snack) || 0) : (Number(g.total) || 0))) < 0.005;
+    var sameAsReported = Math.abs(pay - gpDue(g)) < 0.005;
     var cny = (sameAsReported && Number(g.amountCny) > 0) ? Number(g.amountCny) : null;
     var useCny = (payCny != null && Number(payCny) > 0) ? round2(Number(payCny)) : cny;
     if (isMem) {
-      var fare = round2(Number(g.fare) || 0);
-      out.push({ amount: fare, payType: "member", memberId: g.memberId || "", memberName: g.memberName || "", due: fare, fee: 0, rmb: null, item: "台费" });
+      var used = gpMemberUsed(g);
+      var snackM = round2(Number(g.snack) || 0);
+      // ★ 会员卡只扣了一部分：卡里记「实际扣掉的」，转账那笔记差额（+零食）
+      if (used > 0.005) out.push({ amount: used, payType: "member", memberId: g.memberId || "", memberName: g.memberName || "", due: used, fee: 0, rmb: null, item: "台费" });
       if (pay > 0.005) {
         var ch = g.snackMode || "wx";
-        out.push(gpTransferPart(pay, ch, "零食", ch === "aud" ? null : (useCny != null ? round2(useCny) : round2(pay * (Number(state.fxRate) || 0)))));
+        var itemM = gpSurplus(g) > 0.005 ? (snackM > 0.005 ? "台费差额+零食" : "台费差额") : "零食";
+        out.push(gpTransferPart(pay, ch, itemM, ch === "aud" ? null : (useCny != null ? round2(useCny) : round2(pay * (Number(state.fxRate) || 0)))));
       }
     } else if (pay > 0.005) {
       var ch2 = g.mode || "wx";
@@ -7202,7 +7253,8 @@ body.dark .rec-wheel { color:#86efac; }
     }
     var startTs = Number(g.startedAt) || 0;
     var endTs = Number(g.createdAt) || Date.now();
-    var refund = round2(Number(g.memberFare) || 0);
+    // 退多少：会员卡【实际】扣了多少（余额不够时只扣了一部分，不能按整笔台费退）
+    var refund = gpMemberUsed(g);
     var refunded = false;
     if (refund > 0.005 && !g.demo) {
       var m = null;
