@@ -3245,6 +3245,13 @@ body.dark .rec-wheel { color:#86efac; }
   .wheel-entry { gap: 8px; }
   .wheel-entry-rec { padding: 8px 16px; font-size: 13.5px; }
 }
+
+
+/* ===== v3.64.4：抽奖记录弹窗 ===== */
+.wheel-rec-dialog { width: min(100vw, 760px); height: 92vh; max-height: 92vh; }
+@media (max-width: 560px) {
+  .wheel-rec-dialog { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
+}
 </style>
 </head>
 <body>
@@ -3283,9 +3290,9 @@ body.dark .rec-wheel { color:#86efac; }
       <button type="button" class="wheel-entry-btn" id="wheelEntry" title="打开幸运转盘（弹窗 · 奖项和概率全店共享）">
         <span class="wheel-entry-ico" aria-hidden="true">🎰</span><span>抽奖</span>
       </button>
-      <a class="wheel-entry-btn wheel-entry-rec" id="wheelRecordLink" href="抽奖记录.html" target="_blank" rel="noopener" title="打开抽奖记录（老板 / 员工）">
+      <button type="button" class="wheel-entry-btn wheel-entry-rec" id="wheelRecordLink" title="打开抽奖记录（弹窗 · 老板 / 员工）">
         <span class="wheel-entry-ico" aria-hidden="true">🎁</span><span>抽奖记录</span>
-      </a>
+      </button>
     </div>
     <div class="settings" id="settingsPanel" hidden>
       <div class="rate-box">
@@ -3331,6 +3338,11 @@ body.dark .rec-wheel { color:#86efac; }
   <dialog id="wheelDialog" class="wheel-dialog" aria-label="幸运转盘">
     <div class="wheel-dialog-head"><b>🎰 幸运转盘</b><button type="button" id="wheelClose" aria-label="关闭抽奖">✕</button></div>
     <iframe id="wheelFrame" title="幸运转盘" src="about:blank"></iframe>
+  </dialog>
+
+  <dialog id="wheelRecDialog" class="wheel-dialog wheel-rec-dialog" aria-label="抽奖记录">
+    <div class="wheel-dialog-head"><b>🎁 抽奖记录</b><button type="button" id="wheelRecClose" aria-label="关闭抽奖记录">✕</button></div>
+    <iframe id="wheelRecFrame" title="抽奖记录" src="about:blank"></iframe>
   </dialog>
 
   <nav class="tabs">
@@ -6186,7 +6198,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.64.3";
+  var APP_VER = "v3.64.4";
   var APP_DATE = "2026-12-05";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6198,6 +6210,12 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.64.4", date: "2026-12-05", sum: "抽奖记录也改成系统内弹窗", items: [
+      "调整 顶部「🎁 抽奖记录」不再新开标签页，改成系统内弹窗（iframe 加载记录页），点遮罩与 Esc 不自动关闭，只有 ✕ 关闭",
+      "调整 抽奖弹窗里去掉「🎁 抽奖记录」按钮（入口统一放页头）",
+      "调整 记录页在弹窗里点「返回系统」改成关闭弹窗，独立打开才跳首页",
+      "测试 本地验证两个弹窗打开关闭、记录页编辑与导出、转盘内不再有记录按钮"
+    ] },
     { ver: "v3.64.3", date: "2026-12-05", sum: "顶部抽奖按钮旁加抽奖记录入口", items: [
       "新增 系统顶部「🎰 抽奖」按钮旁边加「🎁 抽奖记录」入口，点开新标签页打开记录页（链接带版本号，避免缓存旧页）",
       "调整 抽奖记录入口从统计页移到页头更显眼，统计页入口保留",
@@ -6275,10 +6293,6 @@ body.dark .rec-wheel { color:#86efac; }
       "调整 客人勾选按数量扣库存，减少或取消勾选时加回，演示模式同步本机库存",
       "测试 本地验证勾 2 → 库存 8、减 1 → 9、取消 → 10"
     ] },
-    { ver: "v3.61.9", date: "2026-11-30", sum: "上一步按钮改成清晰胶囊按钮", items: [
-      "调整 客人页「上一步」从灰色小字改成白底绿边胶囊按钮，字号加粗、加阴影，容易点中",
-      "测试 本地验证按钮尺寸 41px、字重 800"
-    ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
 
@@ -6324,9 +6338,9 @@ body.dark .rec-wheel { color:#86efac; }
     // ★ 幸运转盘链接带上版本号：否则 GitHub Pages 的 10 分钟缓存会让人看到旧转盘页
     var we = document.getElementById("wheelEntry");
     if (we) we.setAttribute("data-wheel-ver", APP_VER);
-    // ★ v3.64.3：顶部「🎁 抽奖记录」链接也带版本号，避免 GitHub Pages 缓存旧页
+    // ★ v3.64.4：顶部「🎁 抽奖记录」按钮也带版本号，避免 GitHub Pages 缓存旧页
     var wr = document.getElementById("wheelRecordLink");
-    if (wr) wr.href = "抽奖记录.html?v=" + encodeURIComponent(APP_VER);
+    if (wr) wr.setAttribute("data-wheel-ver", APP_VER);
   }
 
   // ★ v3.64.1：抽奖不再新开一页，改成系统内弹窗（iframe 加载幸运转盘.html）
@@ -6358,8 +6372,25 @@ body.dark .rec-wheel { color:#86efac; }
     if (close) close.addEventListener("click", function () { dlg.close(); });
     // ★ v3.64.2：点弹窗外（遮罩）不自动关闭，按 Esc 也不关，只有 ✕ / 转盘页关闭才关
     dlg.addEventListener("cancel", function (e) { e.preventDefault(); });
+
+    // ★ v3.64.4：抽奖记录也改成弹窗（iframe），不再新开一页
+    var recEntry = document.getElementById("wheelRecordLink");
+    var recDlg = document.getElementById("wheelRecDialog");
+    var recFrame = document.getElementById("wheelRecFrame");
+    var recClose = document.getElementById("wheelRecClose");
+    if (recEntry && recDlg && recFrame) {
+      recEntry.addEventListener("click", function (e) {
+        e.preventDefault();
+        try { recFrame.src = "抽奖记录.html?v=" + encodeURIComponent(APP_VER); } catch (e2) {}
+        if (!recDlg.open) recDlg.showModal();
+      });
+      if (recClose) recClose.addEventListener("click", function () { recDlg.close(); });
+      recDlg.addEventListener("cancel", function (e) { e.preventDefault(); });
+    }
+
     window.addEventListener("message", function (e) {
       if (e.data === "close-wheel" && dlg.open) dlg.close();
+      if (e.data === "close-wheel-rec" && recDlg && recDlg.open) recDlg.close();
     });
   })();
 
