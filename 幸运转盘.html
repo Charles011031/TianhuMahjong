@@ -46,7 +46,6 @@
 
 <div class="draw-actions">
   <button type="button" id="staffBtn">🔓 员工模式</button>
-  <button type="button" id="recBtn">🎁 抽奖记录</button>
 </div>
 
 <button type="button" id="edit" disabled>编辑奖项</button>
@@ -357,9 +356,7 @@ document.querySelector('#staff-form').addEventListener('submit', function (e) {
 document.querySelector('#staffCancel').addEventListener('click', function () { document.querySelector('#staff-dialog').close(); });
 document.querySelector('#staffBtn').addEventListener('click', openStaffDialog);
 document.querySelector('#staffExit').addEventListener('click', function () { setStaffMode(false); });
-document.querySelector('#recBtn').addEventListener('click', function () {
-  location.href = "抽奖记录.html" + (location.protocol === 'file:' ? '' : '');
-});
+
 
 // 场次：优先 URL 的 s；和云端桌台对一下，重新开台了就换新的
 function loadSession() {

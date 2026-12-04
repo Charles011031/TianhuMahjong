@@ -62,7 +62,7 @@ label.f{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:2
 <div class="wrap">
   <div class="head">
     <h1>🎁 抽奖记录 <small>老板 / 员工</small></h1>
-    <a class="back" href="index.html">← 返回系统</a>
+    <a class="back" href="index.html" id="backLink">← 返回系统</a>
   </div>
   <div class="tools">
     <div class="chips" id="rangeChips">
@@ -534,6 +534,19 @@ document.getElementById("exportBtn").addEventListener("click", function () {
   toast("已导出 CSV");
 });
 document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+
+// ★ v3.64.4：在系统弹窗（iframe）里点「返回系统」→ 关掉弹窗；独立打开才跳首页
+var backLink = document.getElementById("backLink");
+if (backLink) {
+  backLink.addEventListener("click", function (e) {
+    e.preventDefault();
+    if (window.top !== window.self) {
+      try { window.parent.postMessage("close-wheel-rec", "*"); } catch (err) {}
+      return;
+    }
+    location.href = "index.html";
+  });
+}
 
 setStaff(staffActive());
 refresh();
