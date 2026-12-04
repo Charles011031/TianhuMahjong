@@ -3232,6 +3232,19 @@ body.dark .rec-wheel { color:#86efac; }
 @media (max-width: 560px) {
   .wheel-dialog { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
 }
+
+
+/* ===== v3.64.3：顶部「抽奖记录」入口（抽奖按钮旁边） ===== */
+.wheel-entry { gap: 10px; align-items: center; flex-wrap: wrap; }
+.wheel-entry-rec {
+  background: #fff; color: #145a3a; border: 1px solid #d8c58a;
+  font-size: 15px; padding: 9px 20px; text-decoration: none;
+}
+.wheel-entry-rec:hover { background: #fdf8ea; }
+@media (max-width: 640px) {
+  .wheel-entry { gap: 8px; }
+  .wheel-entry-rec { padding: 8px 16px; font-size: 13.5px; }
+}
 </style>
 </head>
 <body>
@@ -3270,6 +3283,9 @@ body.dark .rec-wheel { color:#86efac; }
       <button type="button" class="wheel-entry-btn" id="wheelEntry" title="打开幸运转盘（弹窗 · 奖项和概率全店共享）">
         <span class="wheel-entry-ico" aria-hidden="true">🎰</span><span>抽奖</span>
       </button>
+      <a class="wheel-entry-btn wheel-entry-rec" id="wheelRecordLink" href="抽奖记录.html" target="_blank" rel="noopener" title="打开抽奖记录（老板 / 员工）">
+        <span class="wheel-entry-ico" aria-hidden="true">🎁</span><span>抽奖记录</span>
+      </a>
     </div>
     <div class="settings" id="settingsPanel" hidden>
       <div class="rate-box">
@@ -6170,7 +6186,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.64.2";
+  var APP_VER = "v3.64.3";
   var APP_DATE = "2026-12-05";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6182,6 +6198,11 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.64.3", date: "2026-12-05", sum: "顶部抽奖按钮旁加抽奖记录入口", items: [
+      "新增 系统顶部「🎰 抽奖」按钮旁边加「🎁 抽奖记录」入口，点开新标签页打开记录页（链接带版本号，避免缓存旧页）",
+      "调整 抽奖记录入口从统计页移到页头更显眼，统计页入口保留",
+      "测试 本地验证桌面与手机宽度下两个按钮并排不溢出、链接带版本号"
+    ] },
     { ver: "v3.64.2", date: "2026-12-05", sum: "抽奖弹窗只能点关闭才关", items: [
       "调整 系统内抽奖弹窗点遮罩空白处不再自动关闭，按 Esc 也不关，只有右上 ✕ 或转盘页「关闭退回系统」才关闭，避免误触把正在抽的弹窗关掉",
       "测试 本地验证遮罩点击与 Esc 不关闭、✕ 与转盘页关闭生效"
@@ -6258,11 +6279,6 @@ body.dark .rec-wheel { color:#86efac; }
       "调整 客人页「上一步」从灰色小字改成白底绿边胶囊按钮，字号加粗、加阴影，容易点中",
       "测试 本地验证按钮尺寸 41px、字重 800"
     ] },
-    { ver: "v3.61.8", date: "2026-11-30", sum: "客人勾零食顶部加分类切换", items: [
-      "新增 客人勾选零食饮料页顶部加「全部 / 零食 / 饮料」分类切换，点「零食」「饮料」只看对应分类，点「全部」恢复分组显示",
-      "调整 切换分类不影响已勾内容与加入账单金额",
-      "测试 本地验证三个分类切换、售罄过滤、已勾保留"
-    ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
 
@@ -6308,6 +6324,9 @@ body.dark .rec-wheel { color:#86efac; }
     // ★ 幸运转盘链接带上版本号：否则 GitHub Pages 的 10 分钟缓存会让人看到旧转盘页
     var we = document.getElementById("wheelEntry");
     if (we) we.setAttribute("data-wheel-ver", APP_VER);
+    // ★ v3.64.3：顶部「🎁 抽奖记录」链接也带版本号，避免 GitHub Pages 缓存旧页
+    var wr = document.getElementById("wheelRecordLink");
+    if (wr) wr.href = "抽奖记录.html?v=" + encodeURIComponent(APP_VER);
   }
 
   // ★ v3.64.1：抽奖不再新开一页，改成系统内弹窗（iframe 加载幸运转盘.html）
