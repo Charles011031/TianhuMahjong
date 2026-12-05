@@ -2376,6 +2376,14 @@
   #sDiscInfo b { color: var(--green-dark); }
   body.dark #sDiscountBox { background: #182233; border-color: #33415a; }
   body.dark #sDiscountBox .disc-title { color: #93c5fd !important; }
+  /* ★ v3.66.0：固定减免块（结算弹窗） */
+  #sOffBox { margin-top: 10px; padding: 8px 10px; border: 1px solid #cfe6da; border-radius: 10px; background: #f7fbf9; }
+  #sOffBox .off-title { font-size: 13px; font-weight: 700; color: #145a3a; }
+  #sOffBox .disc-chip { padding: 6px 9px; min-height: 30px; }
+  #sOffInfo { color: var(--muted); }
+  #sOffInfo b { color: var(--green-dark); }
+  body.dark #sOffBox { background: #12261f; border-color: #2a4a3e; }
+  body.dark #sOffBox .off-title { color: #86efac !important; }
   body.dark #sDiscEditChips .disc-x { border-color: #7f1d1d; color: #fca5a5; }
   .pm-k { font-size: 12px; color: var(--muted); }
   body.dark .pay-pick { background: var(--dk-sunken); color: #d1d5db; border-color: var(--c-ink-2); }
@@ -4102,6 +4110,18 @@ body.dark .rec-wheel { color:#86efac; }
             </div>
           </div>
         </div>
+        <!-- ★ v3.66.0：固定减免（抽奖「免 1 小时台费」等，只减台费，开台时间不用改） -->
+        <div id="sOffBox">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="off-title">🎁 减免</span>
+            <button type="button" class="pay-pick disc-chip" id="sOffHour" title="按当前单价减一小时台费（抽奖免 1 小时用）">免 1 小时 −$16.00</button>
+            <input type="number" id="sOff" min="0" step="0.5" placeholder="0.00"
+                   style="width:96px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;text-align:right;font-weight:700;">
+            <span style="font-size:12px;color:var(--muted);">$</span>
+            <button type="button" class="btn-ghost sm" id="sOffClear" style="display:none;">清除</button>
+          </div>
+          <div class="hint" id="sOffInfo" style="margin:6px 0 0;">抽中「免 1 小时台费」点上面按钮：只减台费，开台时间不用改 ✓</div>
+        </div>
       </div>
       <button type="button" class="btn-ghost sm" id="sDetailToggle" style="margin-top:4px;">▸ 账单明细 / 汇率</button>
       <div id="sDetailWrap" style="display:none;">
@@ -4999,7 +5019,7 @@ body.dark .rec-wheel { color:#86efac; }
     if (typeof s.lastSyncOk !== "number") s.lastSyncOk = 0;
     if (!Array.isArray(s.stockLogs)) s.stockLogs = [];
     if (typeof s.autoPullOnOpen !== "boolean") s.autoPullOnOpen = false;
-    patchRecordNums(s.history, ["total", "grand", "tableFee", "other", "fee", "collected", "balanceUsed", "rmbActual"]);
+    patchRecordNums(s.history, ["total", "grand", "tableFee", "other", "fee", "collected", "balanceUsed", "rmbActual", "tableOff"]);
     patchRecordNums(s.snackHistory, ["subtotal", "fee", "grand", "rmb"]);
     patchRecordNums(s.vapeHistory, ["subtotal", "cardAdd", "fee", "grand", "rmb"]);
     patchRecordNums(s.snackMenu, ["price", "stock"]);
@@ -5128,6 +5148,7 @@ body.dark .rec-wheel { color:#86efac; }
     if (kind === "records") {
       return [r.date, r.tableNo, r.start, r.end, r.hours, r.tableFee, r.other, r.total, r.grand,
               r.payType, r.memberName, r.balanceUsed, r.collected, r.rmbActual,
+              r.tableOff, r.tableOffLabel,
               partsToText(r.parts)].join("|");
     }
     if (kind === "snacks") {
@@ -6204,7 +6225,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.65.4";
+  var APP_VER = "v3.66.0";
   var APP_DATE = "2026-12-06";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6216,6 +6237,12 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.66.0", date: "2026-12-06", sum: "结算加「免 1 小时」减免，不用改开台时间", items: [
+      "新增 结算弹窗加「🎁 减免」：一键「免 1 小时 −$16」（按当前单价）或手填金额，可清除",
+      "调整 只减台费，不能超过折后台费，可与台费折扣叠加（先打折再减免），零食、罚款、上次未付不动",
+      "调整 结算记录 / 编辑回填 / 群文案 / 人民币账单 / 统计 / 导出都带上减免，开台时间不动，抽奖照常关联",
+      "测试 本地验证免 1 小时、手填、折扣叠加、编辑回填与保存"
+    ] },
     { ver: "v3.65.4", date: "2026-12-06", sum: "抽奖弹窗居中，手机整屏", items: [
       "修复 抽奖弹窗贴在屏幕左上角，原因是全局 `*{margin:0}` 把 dialog 的居中 margin 清掉了，补回 `margin:auto` 后电脑上居中",
       "调整 手机弹窗整屏，并清掉浏览器给 dialog 的默认 `max-width`，两边不再留黑边",
@@ -6307,11 +6334,6 @@ body.dark .rec-wheel { color:#86efac; }
       "新增 幸运转盘独立页面 `幸运转盘.html`，六格奖项和概率可改，转约 3.6 秒出结果",
       "新增 奖项和概率存 Firebase 设置 `settings/set_wheel`，所有设备共用一套，没网先存本机、联网自动补传",
       "测试 本地验证入口、云端读写、跨设备同步与集成测试"
-    ] },
-    { ver: "v3.61.15", date: "2026-11-30", sum: "系统页面每天零点自动刷新", items: [
-      "新增 页面每 30 秒检查日期，跨天（0 点后）自动刷新，预约的「今日 / 明日」日期不会再停在昨天",
-      "调整 刷新时如果有弹窗打开最多等 10 分钟再强制刷，避免打断结算/编辑",
-      "测试 本地加载无报错"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -7790,7 +7812,7 @@ body.dark .rec-wheel { color:#86efac; }
       for (i = 0; i < g.items.length; i++) {
         var gh = g.items[i].h;
         daySum += Number(gh.grand != null ? gh.grand : gh.total) || 0;
-        dayFee += Number(gh.tableFee != null ? gh.tableFee : gh.total) || 0;
+        dayFee += (Number(gh.tableFee != null ? gh.tableFee : gh.total) || 0) - (Number(gh.tableOff) || 0);
         daySnack += Number(gh.other) || 0;
         dayFine += Number(gh.fine) || 0;
       }
@@ -7823,6 +7845,7 @@ body.dark .rec-wheel { color:#86efac; }
           '<b class="rec-amt">' + fmtMoney(grand) + "</b></div>" +
           '<div class="rec-sub">台费 ' + fmtMoney(tableFee) +
             (recDiscOn ? "（" + discountLabel(recDiscPct) + (recDiscAmt > 0.005 ? "，省 " + fmtMoney(recDiscAmt) : "") + "）" : "") +
+            (Number(h.tableOff) > 0.005 ? " · " + esc(h.tableOffLabel || "减免") + " −" + fmtMoney(Number(h.tableOff)) : "") +
             (Number(h.fine) > 0.005 ? " · 罚款 " + fmtMoney(Number(h.fine)) : "") +
             " · 零食 " + (other > 0.005 ? fmtMoney(other) : "—") +
             (showFee && Number(h.fee) > 0.005 ? " · 手续费 " + fmtMoney(Number(h.fee)) : "") + "</div>" +
@@ -7841,6 +7864,10 @@ body.dark .rec-wheel { color:#86efac; }
             (recDiscOn
               ? '<div class="cell-note" style="color:var(--green-dark);">' + discountLabel(recDiscPct) +
                 (recDiscAmt > 0.005 ? " 省 " + fmtMoney(recDiscAmt) : "") + "</div>"
+              : "") +
+            (Number(h.tableOff) > 0.005
+              ? '<div class="cell-note" style="color:var(--green-dark);">' + esc(h.tableOffLabel || "减免") +
+                " −" + fmtMoney(Number(h.tableOff)) + "</div>"
               : "") +
             (Number(h.fine) > 0.005
               ? '<div class="cell-note" style="color:#b45309;">含罚款 ' + fmtMoney(Number(h.fine)) + "</div>"
@@ -8772,6 +8799,61 @@ body.dark .rec-wheel { color:#86efac; }
     renderDiscountChips();
   }
 
+  // ============================================================
+  //  ★ v3.66.0：固定减免（抽奖「免 1 小时台费」等）
+  //    · 只减【台费】（本桌 + 合并桌的纯台费），零食 / 罚款 / 上次未付不减
+  //    · 和折扣互不冲突：先打折，再减免；减免不能超过折后台费
+  //    · 开台时间不用改 → 抽奖按「桌号 + 开台时间」照常关联
+  // ============================================================
+  var settleOffAmt = 0, settleOffLabel = "";
+  function settleOffHourAmount() { return round2(Number(billRate()) || 0); }
+  function renderOffUI() {
+    var btn = document.getElementById("sOffHour");
+    if (btn) btn.textContent = "免 1 小时 −" + fmtMoney(settleOffHourAmount());
+    var clr = document.getElementById("sOffClear");
+    if (clr) clr.style.display = settleOffAmt > 0.005 ? "" : "none";
+    var inp = document.getElementById("sOff");
+    if (inp && document.activeElement !== inp) inp.value = settleOffAmt > 0.005 ? String(settleOffAmt) : "";
+    var info = document.getElementById("sOffInfo");
+    if (!info) return;
+    if (!settleData) { info.innerHTML = "抽中「免 1 小时台费」点上面按钮：只减台费，开台时间不用改 ✓"; return; }
+    if (settleOffAmt > 0.005) {
+      var b = settleBill();
+      info.innerHTML = "已减 <b>" + fmtMoney(b.offAmt) + "</b>" + (b.offLabel ? "（" + esc(b.offLabel) + "）" : "") +
+        "：台费合计 " + fmtMoney(round2(b.tableAll + b.offAmt)) + " → <b>" + fmtMoney(b.tableAll) + "</b>" +
+        "　<span style='color:var(--muted);'>只减台费，零食 / 罚款 / 上次未付不动</span>";
+    } else {
+      info.innerHTML = "抽中「免 1 小时台费」点上面按钮：只减台费，开台时间不用改 ✓";
+    }
+  }
+  function setSettleOff(amt, label) {
+    settleOffAmt = round2(Math.max(0, Number(amt) || 0));
+    settleOffLabel = settleOffAmt > 0.005 ? String(label || "") : "";
+    renderOffUI();
+    if (!settleData) return;
+    refreshSettle();
+    try {
+      if (spMode === "split") {
+        spRenderCurrent();
+        spBuildSplitParts();
+        renderPayRows("sParts", settleParts);
+        updateSettleTotals();
+      }
+    } catch (e) {}
+  }
+  (function () {
+    var box = document.getElementById("sOffBox");
+    if (!box) return;
+    box.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t) return;
+      if (t.id === "sOffHour") { setSettleOff(settleOffHourAmount(), "免 1 小时"); return; }
+      if (t.id === "sOffClear") { setSettleOff(0, ""); return; }
+    });
+    var inp = document.getElementById("sOff");
+    if (inp) inp.addEventListener("input", function () { setSettleOff(this.value, ""); });
+  })();
+
 
   function fillSettleSelects(curId) {
     var mg = document.getElementById("sMerge");
@@ -8817,6 +8899,9 @@ body.dark .rec-wheel { color:#86efac; }
     settleData = { id: id, startTs: startTs, endTs: endTs, shortChoice: "", shortTouched: false, _extras: null };
     renderDiscountChips();
     settleDiscountInputSet(100);
+    // ★ v3.66.0：每次打开都先不减免
+    settleOffAmt = 0; settleOffLabel = "";
+    renderOffUI();
     var discEdit = document.getElementById("sDiscEdit");
     if (discEdit) discEdit.style.display = "none";
     document.getElementById("sTitle").textContent = t.name + " · 结算";
@@ -8944,7 +9029,10 @@ body.dark .rec-wheel { color:#86efac; }
     var mgFeeDisc = round2(mgFee * pct / 100);                  // 折后合并桌台费
     var discountAmt = round2(rawTable - tableFeeDisc - mgFeeDisc);  // 优惠了多少钱
     var mgRest = round2(mgSum - mgFee);                         // 合并桌里不打折的（零食/欠款/罚款）
-    var tableAll = round2(tableFeeDisc + mgFeeDisc + mgRest + fine);  // 台费总额（折后 + 合并 + 罚款）
+    // ★ v3.66.0：固定减免（抽奖免 1 小时等）只减台费，不能减成负数
+    var tableDiscSum = round2(tableFeeDisc + mgFeeDisc);
+    var offAmt = round2(Math.min(Math.max(0, Number(settleOffAmt) || 0), tableDiscSum));
+    var tableAll = round2(tableDiscSum - offAmt + mgRest + fine);  // 台费总额（折后 − 减免 + 合并 + 罚款）
     var full = round2(tableAll + other);                // 这一场的全额
     // 编辑历史记录时不再叠加「这张桌上次没付」（那笔钱属于现在的桌台状态，不是这条记录）
     var carry = (billMode === "edit") ? 0 : round2(Number(state.tables[settleData.id].carry) || 0);
@@ -8955,6 +9043,7 @@ body.dark .rec-wheel { color:#86efac; }
       mgSum: round2(mgFeeDisc + mgRest), mgSumRaw: mgSum, mgFee: mgFee, mgFeeDisc: mgFeeDisc,
       tableFee: tableFeeDisc, tableFeeRaw: tableFee,
       discountPct: pct, discountAmt: discountAmt, rawTable: rawTable,
+      offAmt: offAmt, offLabel: (offAmt > 0.005 ? settleOffLabel : ""),
       fine: fine,
       tableAll: tableAll, full: full, carry: carry, total: total,
       perTable: round2(tableAll / 4), perShare: round2(tableAll / 4),
@@ -9379,7 +9468,9 @@ body.dark .rec-wheel { color:#86efac; }
         esc(b.mg.table.name) + " 台费 " + fmtMoney(b.mgFee) + "）</span>") : "") +
       (discOn ? ("<br>🏷 打 <b>" + discountLabel(b.discountPct) + "</b>：优惠 <b style='color:#b45309;'>−" +
         fmtMoney(b.discountAmt) + "</b>　折后台费 <b style='color:var(--green-dark);'>" +
-        fmtMoney(round2(b.rawTable - b.discountAmt)) + "</b>") : "") + "<br>" +
+        fmtMoney(round2(b.rawTable - b.discountAmt)) + "</b>") : "") +
+      (b.offAmt > 0.005 ? ("<br>🎁 " + esc(b.offLabel || "减免") + "：<b style='color:#b45309;'>−" +
+        fmtMoney(b.offAmt) + "</b>") : "") + "<br>" +
       (b.fine > 0.005 ? ("＋ ⚖️ 罚款 <b style='color:#b45309;'>" + fmtMoney(b.fine) +
         "</b>　<span style='color:var(--muted);'>（不打折）</span><br>") : "") +
       (b.mg ? ("合并桌其它（零食/欠款）：<b>" + fmtMoney(round2(b.mgSumRaw - b.mgFee)) + "</b><br>") : "") +
@@ -9824,6 +9915,8 @@ body.dark .rec-wheel { color:#86efac; }
       tableFeeRaw: b.tableFeeRaw,
       tableDiscountPct: b.discountPct,
       tableDiscountAmt: b.discountAmt,
+      tableOff: b.offAmt,                            // ★ v3.66.0：固定减免（免 1 小时等）
+      tableOffLabel: b.offLabel,
       tableAll: b.tableAll,
       fine: b.fine || 0,                             // ★ 罚款（按台费算 ✗ 记录里单独留一份方便看 ✓）
       other: other,
@@ -9912,7 +10005,8 @@ body.dark .rec-wheel { color:#86efac; }
     //   （卡片格式是微信定的 ✗ 改不了 ✗ 但 title 可以自己写 ✓）
     notifyWeChat("🀄 " + rec.name + " 收 " + fmtMoney(Number(rec.collected != null ? rec.collected : rec.grand)),
       rec.name + "  " + rec.hours + " 小时（" + rec.start + "–" + rec.end + "）\n" +
-      "台费 " + fmtMoney(rec.tableFee || 0) +
+      "台费 " + fmtMoney(round2((Number(rec.tableFee) || 0) - (Number(rec.tableOff) || 0))) +
+      (Number(rec.tableOff) > 0.005 ? "（" + (rec.tableOffLabel || "减免") + " −" + fmtMoney(rec.tableOff) + "）" : "") +
       (Number(rec.fine) > 0.005 ? " ＋ 罚款 " + fmtMoney(rec.fine) : "") +
       (Number(rec.other) > 0.005 ? " ＋ 零食 " + fmtMoney(rec.other) : "") +
       "\n实收 " + fmtMoney(rec.collected != null ? rec.collected : rec.grand));
@@ -9987,6 +10081,10 @@ body.dark .rec-wheel { color:#86efac; }
     settleDiscountPct = (isFinite(recPct) && recPct > 0.5 && recPct < 99.95) ? recPct : 100;
     renderDiscountChips();
     settleDiscountInputSet(settleDiscountPct);
+    // ★ v3.66.0：回填这条记录当时的固定减免
+    var recOff0 = round2(Number(rec.tableOff) || 0);
+    settleOffAmt = recOff0 > 0.005 ? recOff0 : 0;
+    settleOffLabel = settleOffAmt > 0.005 ? String(rec.tableOffLabel || "") : "";
     var recDiscEdit = document.getElementById("sDiscEdit");
     if (recDiscEdit) recDiscEdit.style.display = "none";
     var tableNo = parseInt(rec.tableNo, 10) || 1;
@@ -10017,6 +10115,7 @@ body.dark .rec-wheel { color:#86efac; }
       ? Math.round(feeForRate / hrs * 100) / 100
       : (Number(state.globalRate) || 0);
     document.getElementById("sEditRate").value = editBillRate;
+    renderOffUI();
 
     // ---- 其它费用 / 罚款：按记录原样回填 ----
     document.getElementById("sOther").value = Number(rec.other) || 0;
@@ -10270,6 +10369,8 @@ body.dark .rec-wheel { color:#86efac; }
     rec.tableFeeRaw = b.tableFeeRaw;
     rec.tableDiscountPct = b.discountPct;
     rec.tableDiscountAmt = b.discountAmt;
+    rec.tableOff = b.offAmt;
+    rec.tableOffLabel = b.offLabel;
     rec.tableAll = b.tableAll;
     rec.fine = b.fine;
     rec.other = b.other;
@@ -12140,6 +12241,10 @@ body.dark .rec-wheel { color:#86efac; }
       html += "　<span style='color:var(--green-dark);font-size:13px;'>（" + discountLabel(rsPct) +
         (Number(rec.tableDiscountAmt) > 0.005 ? "，原价 " + fmtMoney(Number(rec.tableFeeRaw) || 0) + "，省 " + fmtMoney(Number(rec.tableDiscountAmt)) : "") + "）</span>";
     }
+    if (Number(rec.tableOff) > 0.005) {
+      html += "　<span style='color:var(--green-dark);font-size:13px;'>（" + esc(rec.tableOffLabel || "减免") +
+        " −" + fmtMoney(Number(rec.tableOff)) + "）</span>";
+    }
     if (Number(rec.fine) > 0.005) html += "　＋ ⚖️ 罚款 <b style='color:#b45309;'>" + fmtMoney(rec.fine) + "</b>";
     if (rec.perTable != null) html += "（4 人平分，每人 " + fmtMoney(rec.perTable) + "）";
     html += "<br>";
@@ -12315,7 +12420,7 @@ body.dark .rec-wheel { color:#86efac; }
         start: h.start || "",
         end: h.end || "",
         hours: h.hours,
-        tableFee: h.tableFee != null ? h.tableFee : h.total,
+        tableFee: round2((h.tableFee != null ? h.tableFee : h.total) - (Number(h.tableOff) || 0)),
         fine: h.fine != null ? h.fine : 0,             // ★ 罚款（算进台费 ✓）
         other: h.other != null ? h.other : 0,
         // ★ 桌上挂的零食明细 —— 带上它 ✗ 别的设备才能在零食结算记录里看到明细 ✓
@@ -12487,6 +12592,8 @@ body.dark .rec-wheel { color:#86efac; }
       tableFeeRaw: rec.tableFeeRaw != null ? rec.tableFeeRaw : "",
       tableDiscountPct: rec.tableDiscountPct != null ? rec.tableDiscountPct : "",
       tableDiscountAmt: rec.tableDiscountAmt != null ? rec.tableDiscountAmt : "",
+      tableOff: rec.tableOff != null ? rec.tableOff : 0,
+      tableOffLabel: rec.tableOffLabel ? String(rec.tableOffLabel) : "",
       // ★ v3.32.4：麻将种类也推上去（否则云端往返一圈就丢了，群消息里没种类）
       mahjongType: rec.mahjongType || "",
       fine: rec.fine != null ? rec.fine : 0,
@@ -13968,6 +14075,8 @@ function pullTableStates() {
       tableFeeRaw: numOr(r.tableFeeRaw, tableFee),
       tableDiscountPct: numOr(r.tableDiscountPct, 100),
       tableDiscountAmt: numOr(r.tableDiscountAmt, 0),
+      tableOff: numOr(r.tableOff, 0),
+      tableOffLabel: r.tableOffLabel ? String(r.tableOffLabel) : "",
       mahjongType: r.mahjongType ? String(r.mahjongType) : "",   // ★ v3.32.4：云端拉回来带种类
       fine: numOr(r.fine, 0),                      // ★ 罚款（老数据没有 → 0 ✓）
       other: numOr(r.other, 0),
@@ -21279,7 +21388,7 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
     for (i = 0; i < state.history.length; i++) {
       h = state.history[i];
       if (h.date !== date) continue;
-      var tf = Number(h.tableFee) || 0, ot = Number(h.other) || 0, hfee = Number(h.fee) || 0;
+      var tf = round2((Number(h.tableFee) || 0) - (Number(h.tableOff) || 0)), ot = Number(h.other) || 0, hfee = Number(h.fee) || 0;
       var base = round2(tf + ot);
       var feeTable = base > 0.005 ? round2(hfee * tf / base) : hfee;
       var feeSnack = round2(hfee - feeTable);
@@ -21833,7 +21942,7 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
       var h = state.history[i];
       if (!match(h.date)) continue;
       // 台费 与 挂在桌上的零食饮料 分开算（手续费按金额比例分摊）
-      var tf = Number(h.tableFee) || 0;
+      var tf = round2((Number(h.tableFee) || 0) - (Number(h.tableOff) || 0));
       var ot = Number(h.other) || 0;
       var hfee = Number(h.fee) || 0;
       // ★ 罚款：按【台费】算 ✗ 所以要并到"台费侧"一起摊手续费 ✓
@@ -22392,6 +22501,12 @@ rows += "<tr>" +
       if (out.length) out[0] += wdTxt;
       else out.push("台费" + discountLabel(wdPct) + "刀");
     }
+    var wdOff = Number(rec.tableOff);
+    if (wdOff > 0.005) {
+      var offTxt = "（" + (rec.tableOffLabel || "减免") + "减" + wxNum(wdOff) + "刀）";
+      if (out.length) out[0] += offTxt;
+      else out.push("台费减免" + wxNum(wdOff) + "刀");
+    }
     // 老记录没有 parts → 用主字段兜底（优雅降级，不让文案空白）
     if (!out.length || (out.length === 1 && out[0].indexOf("罚款") === 0)) {
       var item0 = (Number(rec.other) > 0.005) ? "台费+零食" : "台费";
@@ -22941,7 +23056,7 @@ document.addEventListener("mousedown", function (e) {
   //  🧾 人民币账单（只看，不发送）
   //  每一行同时显示澳币和人民币；零食按「单价 × 数量」两栏都乘
   // ============================================================
-  function rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct) {
+  function rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct, offAmt, offLabel) {
     var t = state.tables[id];
     if (!t) return null;
     var now = Date.now();
@@ -22957,8 +23072,12 @@ document.addEventListener("mousedown", function (e) {
     // ★ v3.63.0：台费折扣（只打纯台费，罚款不打折）
     var dpct = Number(discPct);
     if (!(dpct > 0.5) || dpct > 99.95) dpct = 100;
-    var fee = round2(feeRaw * dpct / 100);
-    var discAmt = round2(feeRaw - fee);
+    var feeAfterDisc = round2(feeRaw * dpct / 100);
+    var discAmt = round2(feeRaw - feeAfterDisc);
+    // ★ v3.66.0：固定减免（免 1 小时等），只减台费
+    var offWant = round2(Math.max(0, Number(offAmt) || 0));
+    var off = round2(Math.min(offWant, feeAfterDisc));
+    var fee = round2(feeAfterDisc - off);
     // ★ v3.57.0：罚款 = 台费子类 → 账单台费行按「人均（纯台费 + 罚款）」显示；
     //   从结算弹窗打开账单时传当前罚款框的值（fineOverride），保证账单和结算一致
     var fine = (fineOverride === undefined || fineOverride === null)
@@ -22974,7 +23093,8 @@ document.addEventListener("mousedown", function (e) {
     var perRmb = fx > 0 ? round2(perFee * fx) : 0;
     var feeRmbTotal = fx > 0 ? round2(perRmb * PERSON_N) : 0;
     lines.push({
-      name: (fine > 0.005 ? "台费（含罚款）" : "台费") + (discAmt > 0.005 ? "（" + discountLabel(dpct) + "）" : ""),
+      name: (fine > 0.005 ? "台费（含罚款）" : "台费") + (discAmt > 0.005 ? "（" + discountLabel(dpct) + "）" : "") +
+            (off > 0.005 ? "（" + (offLabel || "减免") + "）" : ""),
       qty: PERSON_N + " 人",
       audTxt: fmtMoney(perFee) + " × " + PERSON_N + " = " + fmtMoney(feeTotal),
       rmbTxt: fx > 0 ? ("¥" + perRmb.toFixed(2) + " × " + PERSON_N + " = ¥" + feeRmbTotal.toFixed(2)) : "—",
@@ -22986,6 +23106,13 @@ document.addEventListener("mousedown", function (e) {
         name: "🏷 台费折扣（" + discountLabel(dpct) + "）", qty: "—",
         audTxt: "−" + fmtMoney(discAmt) + "（原价 " + fmtMoney(feeRaw) + "）",
         rmbTxt: "—", aud: 0, rmb: 0, cls: "rb-disc-sub"
+      });
+    }
+    if (off > 0.005) {
+      // 「固定减免」小字行：只是说明，不重复计进合计
+      lines.push({
+        name: "🎁 " + (offLabel || "减免"), qty: "—",
+        audTxt: "−" + fmtMoney(off), rmbTxt: "—", aud: 0, rmb: 0, cls: "rb-disc-sub"
       });
     }
     totalAud = feeTotal; totalRmb = feeRmbTotal;
@@ -23019,8 +23146,8 @@ document.addEventListener("mousedown", function (e) {
     });
     return { t: t, ms: ms, startTs: startTs, endTs: endTs, forced: forced, fee: fee, fine: fine, feeAll: feeAll, fx: fx, lines: lines, totalAud: totalAud, totalRmb: totalRmb };
   }
-  function openRmbBill(id, startOverride, endOverride, fineOverride, discPct) {
-    var info = rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct);
+  function openRmbBill(id, startOverride, endOverride, fineOverride, discPct, offAmt, offLabel) {
+    var info = rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct, offAmt, offLabel);
     if (!info) return;
     var t = info.t, now = Date.now();
     var h = '<div class="rb-store">🀄 天胡麻将馆</div>' +
@@ -23059,7 +23186,8 @@ document.addEventListener("mousedown", function (e) {
         // ★ v3.57.0：按当前罚款框的值出账单（改了罚款再点账单，数字对得上）
         var sf = document.getElementById("sFine");
         // ★ v3.63.0：折扣也按当前选的一起算进账单
-        openRmbBill(settleData.id, null, null, sf ? (parseFloat(sf.value) || 0) : 0, settleDiscountPct);
+        openRmbBill(settleData.id, null, null, sf ? (parseFloat(sf.value) || 0) : 0, settleDiscountPct,
+          settleOffAmt, settleOffLabel);
       }
       return;
     }
