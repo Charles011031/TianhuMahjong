@@ -3214,6 +3214,9 @@ body.dark .rec-wheel { color:#86efac; }
 
 /* ===== v3.64.1：抽奖弹窗（系统内 iframe） ===== */
 .wheel-dialog {
+  /* ★ v3.65.4：app.css 开头的 * { margin:0 } 把 <dialog> 默认的 margin:auto 也清掉了，
+     弹窗会贴左上角；这里补回来，居中显示（手机上仍整屏）*/
+  margin: auto; inset: 0;
   padding: 0; border: 0; border-radius: 20px; overflow: hidden;
   width: min(100vw, 480px); height: min(92vh, 900px); max-height: 92vh;
   display: flex; flex-direction: column;
@@ -3228,9 +3231,12 @@ body.dark .rec-wheel { color:#86efac; }
   border: 0; background: transparent; color: #fff4d6; font-size: 18px;
   cursor: pointer; padding: 2px 8px; line-height: 1;
 }
+.wheel-dialog-head button:focus-visible { outline: 2px solid #f1ce83; outline-offset: 2px; }
 .wheel-dialog iframe { width: 100%; flex: 1; border: 0; display: block; background: #0b241c; }
 @media (max-width: 560px) {
-  .wheel-dialog { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
+  /* ★ v3.65.4：手机整屏。UA 的 dialog 自带 max-width: calc(100% - 2em - 6px)，
+     不清掉的话 100vw 实际只有 352px，两边会露出黑边 */
+  .wheel-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: 100vw; max-height: 100vh; border-radius: 0; }
 }
 
 
@@ -6198,8 +6204,8 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.65.3";
-  var APP_DATE = "2026-12-05";
+  var APP_VER = "v3.65.4";
+  var APP_DATE = "2026-12-06";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
   // ============================================================
@@ -6210,6 +6216,12 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.65.4", date: "2026-12-06", sum: "抽奖弹窗居中，手机整屏", items: [
+      "修复 抽奖弹窗贴在屏幕左上角，原因是全局 `*{margin:0}` 把 dialog 的居中 margin 清掉了，补回 `margin:auto` 后电脑上居中",
+      "调整 手机弹窗整屏，并清掉浏览器给 dialog 的默认 `max-width`，两边不再留黑边",
+      "调整 转盘页内容垂直居中，单独打开时也在屏幕中间",
+      "测试 1280×913 与 390×844 截图核对位置"
+    ] },
     { ver: "v3.65.3", date: "2026-12-05", sum: "自助结账余额刷新与扣款失败提示", items: [
       "修复 客人页会员余额会过期，页面挂在手机上过夜后余额是旧数，照着旧余额扣款会把会员卡算成虚高，现在进会员搜索和真正扣款前都会刷新一次会员名单，60 秒内不重复拉",
       "修复 扣款写云端失败被静默吞掉，卡里没扣成客人照样往下走、店员按实扣入账就少收钱，现在写失败会回滚余额并提示「请再点一次」，还加了忙锁防连点",
@@ -6300,10 +6312,6 @@ body.dark .rec-wheel { color:#86efac; }
       "新增 页面每 30 秒检查日期，跨天（0 点后）自动刷新，预约的「今日 / 明日」日期不会再停在昨天",
       "调整 刷新时如果有弹窗打开最多等 10 分钟再强制刷，避免打断结算/编辑",
       "测试 本地加载无报错"
-    ] },
-    { ver: "v3.61.14", date: "2026-11-30", sum: "二维码弹窗改成打印页卡片样式", items: [
-      "调整 底部「二维码」弹窗改用和打印页一致的卡片：虚线边框、店名、桌号大字、二维码、底部提示，总码独占第一行",
-      "测试 本地验证 7 张卡片显示正常"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
