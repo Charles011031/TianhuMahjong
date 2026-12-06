@@ -3266,6 +3266,93 @@ body.dark .rec-wheel { color:#86efac; }
 @media (max-width: 560px) {
   .wheel-rec-dialog { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
 }
+
+/* ===== 拆分付款（零食饮料 / 鸭嘴兽） ===== */
+.split-box {
+  border: 1px solid #cfe8da; background: #f7fbf9; border-radius: 10px;
+  padding: 9px 10px; margin: 0 0 10px;
+}
+.split-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 13px; }
+.split-head b { font-size: 13px; white-space: nowrap; }
+.split-tip { color: var(--muted); font-size: 11.5px; flex: 1 1 auto; min-width: 0; }
+.split-add {
+  margin-left: auto; border: 1px dashed #a9d5bd; background: #fff; color: var(--green-dark);
+  border-radius: 8px; font-size: 12px; font-weight: 700; padding: 5px 9px; min-height: 30px; cursor: pointer;
+}
+.split-rows { display: flex; flex-direction: column; gap: 4px; }
+.spl-row { display: flex; align-items: center; gap: 6px; }
+.spl-amt {
+  width: 88px; padding: 6px 7px; border: 1px solid var(--line); border-radius: 8px;
+  text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.spl-due { font-size: 12px; color: var(--muted); min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+.spl-pay { display: flex; gap: 4px; flex: 1 1 auto; flex-wrap: wrap; }
+.spl-pay .pay-pick { padding: 5px 8px; min-height: 28px; font-size: 11.5px; }
+.spl-del {
+  border: 1px solid #f3c9c4; color: var(--red); background: #fff; border-radius: 8px;
+  width: 28px; height: 28px; font-size: 12px; line-height: 1; cursor: pointer; flex: 0 0 auto;
+}
+.spl-del-ph { width: 28px; flex: 0 0 auto; }
+.spl-detail { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 1px 0 5px; font-size: 12px; }
+.spl-k { color: var(--muted); font-size: 11.5px; }
+.spl-rmb {
+  width: 96px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px;
+  text-align: right; font-size: 13px; color: #1d4e89; font-weight: 700;
+}
+.spl-info { margin-top: 7px; font-size: 12px; color: #4b5751; line-height: 1.7; }
+.spl-info b { color: var(--green-dark); }
+.spl-pieces { color: var(--muted); }
+.spl-cut { color: #b45309; }
+.split-off {
+  margin-top: 6px; border: 0; background: transparent; color: var(--muted);
+  font-size: 11.5px; text-decoration: underline; cursor: pointer; padding: 0;
+}
+.split-toggle {
+  display: block; width: 100%; margin: 0 0 10px; border: 1px dashed #cfe8da; background: #f7fbf9;
+  color: var(--green-dark); font-weight: 700; font-size: 12.5px; border-radius: 9px;
+  padding: 8px 10px; min-height: 38px; cursor: pointer;
+}
+.split-toggle:hover { background: #eef8f2; }
+.merge-entry {
+  display: block; width: 100%; margin: 0 0 10px; border: 1.5px solid #c9b4ef; background: #f7f2ff;
+  color: #5b21b6; font-weight: 800; font-size: 13px; border-radius: 10px;
+  padding: 9px 10px; min-height: 40px; cursor: pointer;
+}
+.merge-entry b { color: #4c1d95; }
+.merge-entry:hover { background: #f0e9fe; }
+body.dark .split-box, body.dark .split-toggle { background: #12261f; border-color: #2a4a3e; }
+body.dark .split-toggle { color: #86efac; }
+body.dark .split-add { background: var(--dk-sunken); border-color: #2a4a3e; color: #86efac; }
+body.dark .spl-amt { background: var(--dk-sunken); border-color: var(--c-ink-2); color: #e5e7eb; }
+body.dark .spl-rmb { background: var(--dk-sunken); border-color: var(--c-ink-2); color: #93c5fd; }
+body.dark .spl-del { background: #2a1616; border-color: #7f1d1d; color: #fca5a5; }
+body.dark .spl-info { color: #cbd5e1; }
+body.dark .merge-entry { background: #241a3a; border-color: #4c3575; color: #d8b4fe; }
+body.dark .merge-entry b { color: #f3e8ff; }
+
+/* ===== 合并收款弹窗（零食饮料 + 鸭嘴兽一次收） ===== */
+.merge-modal { width: min(94vw, 700px); }
+.merge-sub { font-size: 12.5px; color: var(--muted); margin: -6px 0 12px; line-height: 1.55; text-align: left; }
+.mg-sec { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: #fff; text-align: left; }
+.mg-sec-h { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 800; margin-bottom: 6px; }
+.mg-sec-h .cnt { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.mg-items { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: #4b5751; margin-bottom: 7px; }
+.mg-items span { white-space: nowrap; }
+.mg-note { font-size: 11.5px; color: #8a6d2f; background: #fffaef; border: 1px solid #f3e2b8; border-radius: 8px; padding: 6px 9px; margin-top: 8px; text-align: left; }
+.mg-total-line { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-top: 10px; font-weight: 700; text-align: left; }
+.mg-total-line b { font-size: 20px; letter-spacing: -.01em; }
+.mg-total { background: #f4fbf7; border: 1px solid #cfe8da; border-radius: 10px; padding: 10px 12px; margin-top: 10px; text-align: left; }
+.mg-total .l { display: flex; justify-content: space-between; font-size: 12.5px; color: #4b5751; line-height: 1.8; }
+.mg-total .l b { color: var(--ink); }
+@media (max-width: 560px) {
+  .split-head { flex-wrap: wrap; }
+  .split-add { margin-left: 0; }
+  .spl-row { flex-wrap: wrap; }
+  .spl-amt { flex: 1 1 auto; min-width: 76px; }
+  .spl-pay { flex: 1 1 100%; }
+  .spl-pay .pay-pick { flex: 1 1 0; }
+  .spl-del { margin-left: auto; }
+}
 </style>
 </head>
 <body>
@@ -3479,6 +3566,19 @@ body.dark .rec-wheel { color:#86efac; }
             <label>实收人民币 ¥（澳币应收不变，留空 = 按汇率自动）</label>
             <input type="number" id="snackRmb" min="0" step="1" placeholder="按汇率自动">
           </div>
+          <!-- ★ 拆分付款：一笔单拆成多笔收（部分现金 + 人民币 / 刷卡） -->
+          <div class="split-box" id="snackSplitBox" hidden>
+            <div class="split-head">
+              <b>🧾 收款明细</b>
+              <span class="split-tip">现金 / 人民币 / 刷卡可以混着收</span>
+              <button type="button" class="split-add" id="snackSplitAdd">＋ 加一笔</button>
+            </div>
+            <div class="split-rows" id="snackSplitRows"></div>
+            <div class="split-info" id="snackSplitInfo"></div>
+            <button type="button" class="split-off" id="snackSplitOff">↩ 改回单笔收款</button>
+          </div>
+          <button type="button" class="split-toggle" id="snackSplitBtn">🧾 拆分付款（部分现金 / 人民币 / 刷卡）</button>
+          <button type="button" class="merge-entry" id="snackMergeBtn" style="display:none;">🦆 和鸭嘴兽一起收 <b>$0.00</b></button>
           <div class="field" style="margin-bottom:8px;">
             <label>结账日期（默认今天；凌晨打的可以改成实际消费那天）</label>
             <input type="date" id="snackDate">
@@ -3613,6 +3713,19 @@ body.dark .rec-wheel { color:#86efac; }
           <label>现金实际收取（可抹零，留空 = 按应收）</label>
           <input type="number" id="vapeCash" min="0" step="0.5" placeholder="留空 = 按应收">
         </div>
+        <!-- ★ 拆分付款：一笔单拆成多笔收（部分现金 + 人民币 / 刷卡） -->
+        <div class="split-box" id="vapeSplitBox" hidden>
+          <div class="split-head">
+            <b>🧾 收款明细</b>
+            <span class="split-tip">现金 / 人民币 / 刷卡可以混着收</span>
+            <button type="button" class="split-add" id="vapeSplitAdd">＋ 加一笔</button>
+          </div>
+          <div class="split-rows" id="vapeSplitRows"></div>
+          <div class="split-info" id="vapeSplitInfo"></div>
+          <button type="button" class="split-off" id="vapeSplitOff">↩ 改回单笔收款</button>
+        </div>
+        <button type="button" class="split-toggle" id="vapeSplitBtn">🧾 拆分付款（部分现金 / 人民币 / 刷卡）</button>
+        <button type="button" class="merge-entry" id="vapeMergeBtn" style="display:none;">🍜 和零食饮料一起收 <b>$0.00</b></button>
         <div class="field" style="margin-bottom:8px;">
           <label>结账日期（默认今天）</label>
           <input type="date" id="vapeDate">
@@ -4693,6 +4806,18 @@ body.dark .rec-wheel { color:#86efac; }
   </div>
 
   <!-- 零食饮料修改弹窗 -->
+  <!-- ★ 混合购买：零食饮料 + 鸭嘴兽一起收款（一次收钱，系统拆两条账） -->
+  <div class="overlay" id="mergeOverlay">
+    <div class="modal merge-modal">
+      <h3>一起收款</h3>
+      <div class="merge-sub">两类商品一起收一次钱；系统会拆成「零食饮料」「鸭嘴兽」两条记录，统计口径不变，库存各扣各的。</div>
+      <div id="mergeBody"></div>
+      <div class="modal-btns">
+        <button type="button" class="btn-ghost" id="mergeCancel">取消</button>
+        <button type="button" class="btn-export" id="mergeOk">✓ 一次收齐 $0.00</button>
+      </div>
+    </div>
+  </div>
   <div class="overlay" id="snackEditOverlay">
     <div class="modal">
       <h3>修改零食饮料记录</h3>
@@ -5153,10 +5278,12 @@ body.dark .rec-wheel { color:#86efac; }
     }
     if (kind === "snacks") {
       return [r.date, r.time, r.subtotal, r.fee, r.grand, r.payType, r.rmb, r.discount,
+              partsToText(r.parts),
               its.map(function (x) { return x.name + "x" + x.qty + "@" + (x.price || 0); }).join(",")].join("|");
     }
     if (kind === "vapes") {
       return [r.date, r.time, r.sticks, r.subtotal, r.cardAdd, r.fee, r.grand, r.payType, r.rmb,
+              partsToText(r.parts),
               its.map(function (x) { return x.gen + x.name + "x" + x.qty; }).join(",")].join("|");
     }
     if (kind === "attendance") {
@@ -6225,7 +6352,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.68.1";
+  var APP_VER = "v3.69.0";
   var APP_DATE = "2026-12-07";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6237,6 +6364,14 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.69.0", date: "2026-12-07", sum: "零食鸭嘴兽支持拆分付款与一次合并收款", items: [
+      "新增 零食饮料、鸭嘴兽结算区加「拆分付款」，一笔单可拆成现金 / 刷卡 / 人民币多笔收，人民币自动按汇率折算实收 ¥",
+      "新增 两类同时购买时结算区出现「一起收款」入口，一次收钱后拆成零食、鸭嘴兽两条记录，库存各扣各的",
+      "调整 记录新增收款明细字段，统计与列表的现金 / 刷卡 / 人民币按多笔归集",
+      "调整 编辑多笔记录时保留各笔收款方式，按新的小计等比缩放",
+      "调整 Google 表格脚本升到 v32，零食与鸭嘴兽表追加「收款明细」列",
+      "测试 集成测试新增拆分付款与合并收款场景"
+    ] },
     { ver: "v3.68.1", date: "2026-12-07", sum: "结算记录补上漏掉的抽奖，抽完立刻回填", items: [
       "修复 抽奖发生在结算之前时结算记录不显示抽奖（多桌只有一条能看到）：现在抽奖页抽完按「桌号 + 开台时间」主动回填结算记录，并写回 `linkedRec`",
       "修复 打开结算记录页的自动补拉只认内存里的开台时间戳，从云端拉回的记录全被跳过、永远补不上：改为按日期 + 开始时间解析（老记录只有分钟精度，允许 2 分钟误差），扫描最近 3 天，补上后写回云端",
@@ -6331,14 +6466,6 @@ body.dark .rec-wheel { color:#86efac; }
       "新增 员工模式：设置里设 4~6 位 PIN（默认 8888），输 PIN 后本机 30 分钟不限次数抽奖（记录标员工补抽），并可在记录页编辑 / 软删，修改写痕迹",
       "调整 转盘页加桌号下拉（记住上次）、员工模式与抽奖记录入口，系统设置加「员工模式 PIN」，结算记录卡与表格显示备注 + 抽奖，统计页加抽奖记录入口",
       "测试 集成与界面验证每场一次锁定、券登记、结算关联、员工模式编辑删除"
-    ] },
-    { ver: "v3.63.0", date: "2026-12-03", sum: "结账可打台费折扣，修会员扣款退不回与删除复活", items: [
-      "新增 结算弹窗加「台费折扣」，输入 8.8 或 88 都按 88% 算，快捷按钮默认 9.5 折至 8 折且可自定义增删，只打台费（本桌 + 合并桌），罚款、零食、上次未付不打折",
-      "新增 折扣实时显示原价、折后与优惠额，并贯穿应收合计、台费 4 人分、按人分账、会员可抵上限、人民币账单、结算记录与群文案",
-      "调整 结算记录同时存台费原价、折数与优惠额，编辑记录时回填折扣，改时间或单价按当时折扣重算",
-      "修复 编辑结算记录改会员扣款后旧扣款不退回：扣款流水带记录 id 精确匹配，老流水按扣后余额与桌名日期兜底，跨日结算也能找回",
-      "修复 会员明细删掉的扣款刷新后复活：扣款行还原删除标记，已删除流水不参与余额重算，推送时带删除后的当前余额",
-      "测试 新增 `case_settle_table_fee_discount` 界面用例，集成测试新增 3 个场景与 1 项静态检查"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -9172,6 +9299,757 @@ body.dark .rec-wheel { color:#86efac; }
     }
     return partDue(p);
   }
+  // ============================================================
+  //  拆分付款：把一笔单拆成多笔收款（部分现金 + 人民币 / 刷卡）
+  //  · 单笔时完全走老路径：payType / fee / grand / rmb 照旧，表格和统计都不变
+  //  · 拆成多笔时才写 rec.parts，统计和记录列表按 parts 归集
+  //  · 每笔 = { amount: 本金, payType: "cash"|"card"|"rmb", rmb: 实收人民币, cashChannel, rmbChannel }
+  // ============================================================
+  var snackSplitParts = null;      // null = 没在拆分（走原来的单笔方式）
+  var vapeSplitParts = null;
+
+  function splitPartNew(payType, amount) {
+    return { amount: round2(Number(amount) || 0), payType: payType || "cash",
+             rmb: null, cashChannel: "cash", rmbChannel: "wx", dueOverride: null };
+  }
+  function splitPartDue(p) { return round2((Number(p.amount) || 0) + partFee(p)); }
+  function splitPartRmb(p) {
+    if (p.payType !== "rmb") return null;
+    if (p.rmb != null && p.rmb !== "") { var v = parseFloat(p.rmb); if (!isNaN(v)) return round2(v); }
+    return state.fxRate > 0 ? round2((Number(p.amount) || 0) * state.fxRate) : null;
+  }
+  // 鸭嘴兽：明细里只要有刷卡笔，就按设置收一次刷卡加价（每根 / 每单，和整单刷卡口径一致）
+  function splitVapeAdd(parts) {
+    var hasCard = false;
+    for (var i = 0; i < parts.length; i++) if (parts[i].payType === "card") hasCard = true;
+    if (!hasCard) return 0;
+    var per = Number(state.vapeCardAdd) || 0;
+    return state.vapeCardPer === "order" ? per : round2(per * vapeOrder().sticks);
+  }
+  function splitSubtotal(isVape) { return isVape ? vapeOrder().subtotal : snackCartSubtotal(); }
+  function splitTotals(parts, isVape) {
+    var t = partsTotals(parts || []);
+    t.vapeAdd = isVape ? splitVapeAdd(parts || []) : 0;
+    t.grand = round2(t.collected + t.vapeAdd);
+    return t;
+  }
+  // 正数 = 抹零（本金收少了）；负数 = 多收
+  function splitDiff(parts, isVape) { return round2(splitSubtotal(isVape) - splitTotals(parts, isVape).amountSum); }
+  // 鸭嘴兽的刷卡加价也要算手续费（和整单刷卡口径一致：fee = feeOf(小计 + 加价)）
+  function splitExtraFee(isVape, add) { return (isVape && add > 0.005) ? feeOf(add) : 0; }
+  function splitPayable(parts, isVape) {
+    var t = splitTotals(parts, isVape);
+    return round2(t.grand + splitExtraFee(isVape, t.vapeAdd));
+  }
+
+  function splitPayBtn(p, i, val, label) {
+    return '<button type="button" class="pay-pick' + (p.payType === val ? " on" : "") +
+      '" data-sp="pay" data-val="' + val + '" data-idx="' + i + '">' + label + "</button>";
+  }
+  function splitRowsHtml(parts, isVape) {
+    var h = "", i;
+    for (i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      h += '<div class="spl-row">' +
+        '<input type="number" min="0" step="0.5" class="spl-amt" data-sp="amount" data-idx="' + i + '"' +
+          ' value="' + (Number(p.amount) || 0) + '">' +
+        '<span class="spl-due" data-sp-due="' + i + '">' + fmtMoney(splitPartDue(p)) + "</span>" +
+        '<span class="spl-pay">' +
+          splitPayBtn(p, i, "cash", "💵现金") +
+          splitPayBtn(p, i, "card", "💳刷卡") +
+          splitPayBtn(p, i, "rmb", "🇨🇳人民币") +
+        "</span>" +
+        (parts.length > 1
+          ? '<button type="button" class="spl-del" data-sp="del" data-idx="' + i + '" title="删掉这笔">✕</button>'
+          : '<span class="spl-del-ph"></span>') +
+        "</div>";
+      if (p.payType === "rmb") {
+        h += '<div class="spl-detail">' +
+          '<span class="spl-k">人民币走</span>' +
+          '<button type="button" class="pay-pick ch-wx' + (p.rmbChannel !== "alipay" ? " on" : "") + '" data-sp="rmbch" data-val="wx" data-idx="' + i + '">微信</button>' +
+          '<button type="button" class="pay-pick ch-ali' + (p.rmbChannel === "alipay" ? " on" : "") + '" data-sp="rmbch" data-val="alipay" data-idx="' + i + '">支付宝</button>' +
+          '<span class="spl-k">实收 ¥</span>' +
+          '<input type="number" min="0" step="1" class="spl-rmb" data-sp="rmb" data-idx="' + i + '"' +
+            ' value="' + (splitPartRmb(p) != null ? splitPartRmb(p) : "") + '" placeholder="按汇率自动">' +
+          "</div>";
+      } else if (p.payType === "cash") {
+        h += '<div class="spl-detail">' +
+          '<span class="spl-k">现金</span>' +
+          '<button type="button" class="pay-pick' + (p.cashChannel !== "transfer" ? " on" : "") + '" data-sp="cashch" data-val="cash" data-idx="' + i + '">纸币</button>' +
+          '<button type="button" class="pay-pick' + (p.cashChannel === "transfer" ? " on" : "") + '" data-sp="cashch" data-val="transfer" data-idx="' + i + '">转账</button>' +
+          '<span class="spl-k">不收手续费</span></div>';
+      }
+    }
+    return h;
+  }
+  function splitInfoHtml(parts, isVape) {
+    var t = splitTotals(parts, isVape), d = splitDiff(parts, isVape);
+    var xf = splitExtraFee(isVape, t.vapeAdd);
+    var h = "本金 " + fmtMoney(t.amountSum) + " ＋ 手续费 " + fmtMoney(round2(t.feeSum + xf));
+    if (isVape && t.vapeAdd > 0.005) h += " ＋ 刷卡加价 " + fmtMoney(t.vapeAdd);
+    h += " ＝ 应收 <b>" + fmtMoney(round2(t.grand + xf)) + "</b>";
+    var pieces = [];
+    if (t.cash > 0.005) pieces.push("现金 " + fmtMoney(t.cash));
+    if (t.card > 0.005) pieces.push("刷卡 " + fmtMoney(t.card));
+    if (t.rmb > 0.005) pieces.push("人民币 " + fmtMoney(t.rmb) + "（¥" + (t.rmbActual || 0).toFixed(2) + "）");
+    if (pieces.length > 1) h += '<br><span class="spl-pieces">' + pieces.join(" · ") + "</span>";
+    if (d > 0.005) h += '　抹零 <b class="spl-cut">-' + fmtMoney(d) + "</b>";
+    else if (d < -0.005) h += '　<span class="spl-cut">比小计多收 ' + fmtMoney(-d) + "</span>";
+    return h;
+  }
+  function splitBoxOf(kind) { return document.getElementById(kind + "SplitBox"); }
+  function splitPartsOf(kind) { return kind === "snack" ? snackSplitParts : vapeSplitParts; }
+  function splitSetParts(kind, parts) {
+    if (kind === "snack") snackSplitParts = parts; else vapeSplitParts = parts;
+  }
+  function renderPaySplitUI(kind) {
+    var box = splitBoxOf(kind);
+    if (!box) return;
+    var parts = splitPartsOf(kind), on = !!(parts && parts.length);
+    var btn = document.getElementById(kind + "SplitBtn");
+    var seg = document.getElementById(kind + "PaySeg");
+    box.hidden = !on;
+    var attachMode = (kind === "snack" && snackMode === "attach");
+    if (btn) btn.style.display = (on || attachMode) ? "none" : "block";
+    if (seg) seg.style.display = on ? "none" : "";
+    if (!on) {
+      var backBtn = document.getElementById(kind + "Settle");
+      if (backBtn) backBtn.textContent = "✓ 确认收款";
+      return;
+    }
+    // 拆分时把单笔的渠道 / 抹零输入藏起来（金额都在明细里填）
+    var hideIds = { snack: ["snackCashChWrap", "snackRmbChWrap", "snackCustomWrap", "snackRmbWrap"],
+                    vape: ["vapeCashChWrap", "vapeRmbChWrap", "vapeCashWrap"] };
+    var ids = hideIds[kind] || [];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) el.style.display = "none";
+    }
+    var rows = document.getElementById(kind + "SplitRows");
+    if (rows) rows.innerHTML = splitRowsHtml(parts, kind === "vape");
+    var info = document.getElementById(kind + "SplitInfo");
+    if (info) info.innerHTML = splitInfoHtml(parts, kind === "vape");
+    // 结算区上面的「小计 / 应收」也换成拆分后的合计（不然两处数字对不上）
+    var t = splitTotals(parts, kind === "vape");
+    var totEl = document.getElementById(kind + "Total");
+    if (totEl) {
+      totEl.innerHTML = "小计 <b>" + fmtMoney(splitSubtotal(kind === "vape")) + "</b>　→　收款明细合计 <b>" +
+        fmtMoney(splitPayable(parts, kind === "vape")) + "</b>";
+    }
+    // 悬浮购物车 / 主按钮也跟着拆分后的应收走
+    var okBtn = document.getElementById(kind + "Settle");
+    if (okBtn) okBtn.textContent = "✓ 确认收款 " + fmtMoney(t.grand);
+  }
+  function openSplit(kind) {
+    var pt, sub;
+    if (kind === "snack") { pt = snackPayType(); sub = snackCartSubtotal(); }
+    else { pt = vapePayType(); sub = vapeOrder().subtotal; }
+    splitSetParts(kind, [splitPartNew(pt, sub)]);
+    renderPaySplitUI(kind);
+  }
+  function closeSplit(kind) {
+    splitSetParts(kind, null);
+    if (kind === "snack") { renderSnacks(); } else { renderVapes(); }
+  }
+  function splitAddPart(kind) {
+    var parts = splitPartsOf(kind);
+    if (!parts) return;
+    var last = parts[parts.length - 1];
+    // 新的一笔默认接最后一笔的一半（总额不变，用户再改）
+    var half = round2((Number(last.amount) || 0) / 2);
+    var np = splitPartNew(last.payType, half);
+    last.amount = round2((Number(last.amount) || 0) - half);
+    parts.push(np);
+    renderPaySplitUI(kind);
+  }
+  // 只刷新合计 / 每笔应收，不重建输入框（打字时不丢焦点）
+  function splitRefreshInfo(kind) {
+    var parts = splitPartsOf(kind);
+    if (!parts) return;
+    var isVape = kind === "vape";
+    var dues = document.querySelectorAll("#" + kind + "SplitRows .spl-due");
+    for (var i = 0; i < dues.length && i < parts.length; i++) dues[i].textContent = fmtMoney(splitPartDue(parts[i]));
+    var info = document.getElementById(kind + "SplitInfo");
+    if (info) info.innerHTML = splitInfoHtml(parts, isVape);
+    var okBtn = document.getElementById(kind + "Settle");
+    if (okBtn) okBtn.textContent = "✓ 确认收款 " + fmtMoney(splitPayable(parts, isVape));
+  }
+  function onSplitEvent(kind, e) {
+    var parts = splitPartsOf(kind);
+    if (!parts) return;
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    var idx = parseInt(el.getAttribute("data-idx"), 10);
+    if (isNaN(idx) || !parts[idx]) return;
+    var act = el.getAttribute("data-sp");
+    if (act === "amount") {
+      var v = parseFloat(el.value);
+      parts[idx].amount = (isNaN(v) || v < 0) ? 0 : round2(v);
+      // 人民币：改了澳币本金 → 实收 ¥ 跟着重算（用户没手动改过才自动填）
+      if (parts[idx].payType === "rmb") {
+        parts[idx].rmb = null;
+        var re = document.querySelector("#" + kind + "SplitRows input[data-sp='rmb'][data-idx='" + idx + "']");
+        if (re && document.activeElement !== re) re.value = splitPartRmb(parts[idx]) != null ? splitPartRmb(parts[idx]) : "";
+      }
+      splitRefreshInfo(kind);
+    } else if (act === "rmb") {
+      parts[idx].rmb = el.value;
+      splitRefreshInfo(kind);
+    } else if (act === "pay") {
+      var pv = el.getAttribute("data-val") || "cash";
+      parts[idx].payType = pv;
+      parts[idx].rmb = null;
+      if (pv === "cash" && !parts[idx].cashChannel) parts[idx].cashChannel = "cash";
+      if (pv === "rmb" && !parts[idx].rmbChannel) parts[idx].rmbChannel = "wx";
+      renderPaySplitUI(kind);
+    } else if (act === "cashch") {
+      parts[idx].cashChannel = el.value;
+      renderPaySplitUI(kind);
+    } else if (act === "rmbch") {
+      parts[idx].rmbChannel = el.value;
+      renderPaySplitUI(kind);
+    } else if (act === "del") {
+      if (parts.length <= 1) return;
+      parts.splice(idx, 1);
+      renderPaySplitUI(kind);
+    }
+  }
+  function bindSplitEvents(kind) {
+    var box = splitBoxOf(kind);
+    if (!box) return;
+    box.addEventListener("input", function (e) { onSplitEvent(kind, e); });
+    box.addEventListener("click", function (e) {
+      var el = e.target;
+      if (!el || !el.getAttribute) return;
+      if (el.getAttribute("data-sp")) onSplitEvent(kind, e);
+    });
+    var add = document.getElementById(kind + "SplitAdd");
+    if (add) add.addEventListener("click", function () { splitAddPart(kind); });
+    var off = document.getElementById(kind + "SplitOff");
+    if (off) off.addEventListener("click", function () { closeSplit(kind); });
+    var btn = document.getElementById(kind + "SplitBtn");
+    if (btn) btn.addEventListener("click", function () { openSplit(kind); });
+  }
+  bindSplitEvents("snack");
+  bindSplitEvents("vape");
+
+  // 合并收款：入口按钮 + 弹窗事件
+  (function () {
+    var b1 = document.getElementById("snackMergeBtn");
+    if (b1) b1.addEventListener("click", function () { openMerge("snack"); });
+    var b2 = document.getElementById("vapeMergeBtn");
+    if (b2) b2.addEventListener("click", function () { openMerge("vape"); });
+    var body = document.getElementById("mergeBody");
+    if (body) {
+      body.addEventListener("input", function (e) { onMergeEvent(e); });
+      body.addEventListener("click", function (e) { onMergeEvent(e); });
+    }
+    var cancel = document.getElementById("mergeCancel");
+    if (cancel) cancel.addEventListener("click", closeMerge);
+    var ok = document.getElementById("mergeOk");
+    if (ok) ok.addEventListener("click", confirmMerge);
+    var mo = document.getElementById("mergeOverlay");
+    if (mo) mo.addEventListener("click", function (e) { if (e.target === mo) closeMerge(); });
+  })();
+
+  // 编辑历史记录时：多笔收款按新的小计等比缩放本金（方式 / 渠道不变）
+  function rescalePartsTo(parts, newSubtotal) {
+    if (!parts || parts.length < 2) return parts;
+    var sum = 0, i;
+    for (i = 0; i < parts.length; i++) sum += Number(parts[i].amount) || 0;
+    if (sum <= 0.005) return parts;
+    var out = [], acc = 0;
+    for (i = 0; i < parts.length; i++) {
+      var a = round2((Number(parts[i].amount) || 0) * newSubtotal / sum);
+      if (i === parts.length - 1) a = round2(newSubtotal - acc);
+      out.push({ amount: a, payType: parts[i].payType, rmb: parts[i].rmb,
+                 cashChannel: parts[i].cashChannel, rmbChannel: parts[i].rmbChannel, dueOverride: null });
+      acc = round2(acc + a);
+    }
+    return out;
+  }
+
+  // 用 parts 生成记录字段（单笔 → 老字段一致；多笔 → payType = "mixed" 并写 parts）
+  function partsRecordFields(parts, subtotal, isVape) {
+    var t = splitTotals(parts, isVape);
+    var extraFee = splitExtraFee(isVape, t.vapeAdd);
+    var pt = "mixed", cashCh = "", rmbCh = "";
+    if (parts.length === 1) {
+      pt = parts[0].payType;
+      if (pt === "cash") cashCh = parts[0].cashChannel || "cash";
+      if (pt === "rmb") rmbCh = parts[0].rmbChannel || "wx";
+    }
+    var saved = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      saved.push({
+        amount: round2(Number(p.amount) || 0),
+        payType: p.payType,
+        fee: partFee(p),
+        due: splitPartDue(p),
+        rmb: splitPartRmb(p),
+        cashChannel: p.payType === "cash" ? (p.cashChannel || "cash") : "",
+        rmbChannel: p.payType === "rmb" ? (p.rmbChannel || "wx") : ""
+      });
+    }
+    return {
+      payType: pt,
+      fee: round2(t.feeSum + extraFee),
+      grand: round2(t.grand + extraFee),
+      rmb: round2(t.rmbActual || 0),
+      discount: Math.max(0, round2(subtotal - t.amountSum)),
+      cardAdd: isVape ? round2(t.vapeAdd || 0) : 0,
+      cashChannel: cashCh,
+      rmbChannel: rmbCh,
+      parts: saved
+    };
+  }
+  // 记录里若干笔收款 → 一行小字（通知 / 日志用）
+  function partsPayText(parts) {
+    if (!parts || !parts.length) return "";
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      var txt = payLabelOf(p.payType) + " " + fmtMoney(Number(p.due) || 0);
+      if (p.payType === "rmb" && p.rmb != null) txt += "（¥" + Number(p.rmb).toFixed(2) + "）";
+      if (p.payType === "cash" && p.cashChannel === "transfer") txt += "·转账";
+      if (p.payType === "rmb" && p.rmbChannel === "alipay") txt += "·支付宝";
+      out.push(txt);
+    }
+    return out.join(" + ");
+  }
+
+  // 拆分模式下点「确认收款」：按明细写记录（单笔时字段和老记录完全一致）
+  function settleSnackByParts() {
+    var st = document.getElementById("snackStatus");
+    var parts = snackSplitParts;
+    if (!state.snackCart.length) { st.textContent = "点单是空的"; st.style.color = "var(--red)"; return; }
+    var sub = snackCartSubtotal();
+    var f = partsRecordFields(parts, sub, false);
+    var sdate = snackDateDirty ? (document.getElementById("snackDate").value || bizDate(Date.now())) : bizDate(Date.now());
+    document.getElementById("snackDate").value = sdate;
+    var items = state.snackCart.map(function (c) { return { name: c.name, price: c.price, qty: c.qty }; });
+    var rec = {
+      id: genId(), date: sdate, realDate: fmtDate(Date.now()), time: fmtHM(Date.now()),
+      items: items, subtotal: sub, fee: f.fee, grand: f.grand, rmb: f.rmb, discount: f.discount,
+      payType: f.payType, cashChannel: f.cashChannel, rmbChannel: f.rmbChannel,
+      parts: f.parts, ts: Date.now()
+    };
+    for (var si = 0; si < items.length; si++) {
+      for (var sj = 0; sj < state.snackMenu.length; sj++) {
+        if (state.snackMenu[sj].name === items[si].name) {
+          state.snackMenu[sj].stock = Math.max(0, (Number(state.snackMenu[sj].stock) || 0) - items[si].qty);
+          break;
+        }
+      }
+    }
+    state.snackHistory.push(rec);
+    snackDateDirty = false;
+    document.getElementById("snackDate").value = bizDate(Date.now());
+    state.snackCart = [];
+    snackSplitParts = null;
+    document.getElementById("snackCustom").value = "";
+    document.getElementById("snackRmb").value = "";
+    save(); renderSnacks(); renderStats();
+    notifyWeChat("🍜 零食 收 " + fmtMoney(Number(rec.grand || 0)),
+      (rec.items || []).map(function (x) { return x.name + "×" + x.qty; }).join("、") +
+      "\n实收 " + fmtMoney(rec.grand) + "（" + partsPayText(rec.parts) + "）");
+    logOp("零食结算", (rec.items || []).map(function (x) { return x.name + "×" + x.qty; }).join("、") +
+          "　" + fmtMoney(rec.grand) + "（" + partsPayText(rec.parts) + "）");
+    postToGoogle("snacks", [snackPayload(rec)]);
+    st.textContent = "已收款 澳币 " + fmtMoney(rec.grand) + "（" + partsPayText(rec.parts) + "）";
+    st.style.color = "var(--green-dark)";
+  }
+  function settleVapeByParts() {
+    var st = document.getElementById("vapeStatus");
+    var parts = vapeSplitParts;
+    if (!state.vapeCart.length) { st.textContent = "点单是空的"; st.style.color = "var(--red)"; return; }
+    var o = vapeOrder();
+    var f = partsRecordFields(parts, o.subtotal, true);
+    var rec = {
+      id: genId(),
+      date: vapeDateDirty ? (document.getElementById("vapeDate").value || bizDate(Date.now())) : bizDate(Date.now()),
+      realDate: fmtDate(Date.now()), time: fmtHM(Date.now()),
+      items: o.lines.map(function (l) { return { gen: l.gen, name: l.name, qty: l.qty, unit: l.unit, amount: l.amount }; }),
+      sticks: o.sticks, subtotal: o.subtotal, cardAdd: f.cardAdd, fee: f.fee, grand: f.grand,
+      payType: f.payType, rmb: f.rmb, cashChannel: f.cashChannel, rmbChannel: f.rmbChannel,
+      parts: f.parts, ts: Date.now()
+    };
+    for (var i = 0; i < o.lines.length; i++) {
+      var ln = o.lines[i];
+      for (var j = 0; j < state.vapes.length; j++) {
+        if (state.vapes[j].gen === ln.gen && state.vapes[j].name === ln.name) {
+          state.vapes[j].stock = Math.max(0, (Number(state.vapes[j].stock) || 0) - ln.qty);
+          break;
+        }
+      }
+    }
+    state.vapeHistory.push(rec);
+    vapeDateDirty = false;
+    document.getElementById("vapeDate").value = bizDate(Date.now());
+    state.vapeCart = [];
+    vapeSplitParts = null;
+    state.vapeStaffOn = false;
+    document.getElementById("vapeStaff").checked = false;
+    document.getElementById("vapeRmb").value = "";
+    document.getElementById("vapeCash").value = "";
+    document.getElementById("vapeAud").value = "";
+    save(); renderVapes(); renderStats();
+    notifyWeChat("🦆 鸭嘴兽 收 " + fmtMoney(Number(rec.grand || 0)),
+      (rec.items || []).map(function (x) { return (x.gen === 2 ? "二代" : "一代") + x.name + "×" + x.qty; }).join("、") +
+      "\n实收 " + fmtMoney(rec.grand) + "（" + partsPayText(rec.parts) + "）");
+    logOp("鸭嘴兽结算", (rec.items || []).map(function (x) { return (x.gen === 2 ? "二代" : "一代") + x.name + "×" + x.qty; }).join("、") +
+          "　" + fmtMoney(rec.grand) + "（" + partsPayText(rec.parts) + "）");
+    postToGoogle("vapes", [vapePayload(rec)]);
+    st.textContent = "已收款 澳币 " + fmtMoney(rec.grand) + "（" + partsPayText(rec.parts) + "）" +
+      (rec.cardAdd > 0.005 ? "　含刷卡加价 " + fmtMoney(rec.cardAdd) : "");
+    st.style.color = "var(--green-dark)";
+  }
+
+  // ============================================================
+  //  合并收款：零食饮料 + 鸭嘴兽 一起收一次钱（系统拆两条记录）
+  //  · 两类各有一组收款明细，默认同一种方式；关掉「同一种」就各收各的
+  //  · 混着付（部分现金 + 人民币/刷卡）在任一类里都能拆多笔
+  //  · 记录不变：两条记录各按自己的 parts 存，统计口径不受影响
+  // ============================================================
+  var mergeOverlay = document.getElementById("mergeOverlay");
+  var mergeState = null;   // { snack: parts[], vape: parts[], sync: bool }
+
+  function mgClone(parts) {
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      out.push({ amount: Number(p.amount) || 0, payType: p.payType || "cash", rmb: p.rmb,
+                 cashChannel: p.cashChannel || "cash", rmbChannel: p.rmbChannel || "wx", dueOverride: null });
+    }
+    return out;
+  }
+  function mgParts(kind) { return kind === "snack" ? mergeState.snack : mergeState.vape; }
+  function mgPayBtn(kind, p, i, val, label) {
+    return '<button type="button" class="pay-pick' + (p.payType === val ? " on" : "") +
+      '" data-mg="pay" data-val="' + val + '" data-mgkind="' + kind + '" data-idx="' + i + '">' + label + "</button>";
+  }
+  function mgRowHtml(kind, parts, isVape) {
+    var h = "", i;
+    for (i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      h += '<div class="spl-row">' +
+        '<input type="number" min="0" step="0.5" class="spl-amt" data-mg="amount" data-mgkind="' + kind + '" data-idx="' + i + '"' +
+          ' value="' + (Number(p.amount) || 0) + '">' +
+        '<span class="spl-due">' + fmtMoney(splitPartDue(p)) + "</span>" +
+        '<span class="spl-pay">' +
+          mgPayBtn(kind, p, i, "cash", "💵现金") +
+          mgPayBtn(kind, p, i, "card", "💳刷卡") +
+          mgPayBtn(kind, p, i, "rmb", "🇨🇳人民币") +
+        "</span>" +
+        (parts.length > 1
+          ? '<button type="button" class="spl-del" data-mg="del" data-mgkind="' + kind + '" data-idx="' + i + '">✕</button>'
+          : '<span class="spl-del-ph"></span>') +
+        "</div>";
+      if (p.payType === "rmb") {
+        h += '<div class="spl-detail">' +
+          '<span class="spl-k">人民币走</span>' +
+          '<button type="button" class="pay-pick ch-wx' + (p.rmbChannel !== "alipay" ? " on" : "") + '" data-mg="rmbch" data-val="wx" data-mgkind="' + kind + '" data-idx="' + i + '">微信</button>' +
+          '<button type="button" class="pay-pick ch-ali' + (p.rmbChannel === "alipay" ? " on" : "") + '" data-mg="rmbch" data-val="alipay" data-mgkind="' + kind + '" data-idx="' + i + '">支付宝</button>' +
+          '<span class="spl-k">实收 ¥</span>' +
+          '<input type="number" min="0" step="1" class="spl-rmb" data-mg="rmb" data-mgkind="' + kind + '" data-idx="' + i + '"' +
+            ' value="' + (splitPartRmb(p) != null ? splitPartRmb(p) : "") + '" placeholder="按汇率自动">' +
+          "</div>";
+      } else if (p.payType === "cash") {
+        h += '<div class="spl-detail">' +
+          '<span class="spl-k">现金</span>' +
+          '<button type="button" class="pay-pick' + (p.cashChannel !== "transfer" ? " on" : "") + '" data-mg="cashch" data-val="cash" data-mgkind="' + kind + '" data-idx="' + i + '">纸币</button>' +
+          '<button type="button" class="pay-pick' + (p.cashChannel === "transfer" ? " on" : "") + '" data-mg="cashch" data-val="transfer" data-mgkind="' + kind + '" data-idx="' + i + '">转账</button>' +
+          '<span class="spl-k">不收手续费</span></div>';
+      }
+    }
+    return h;
+  }
+  function mgSecHtml(kind, title, isVape) {
+    var parts = mgParts(kind);
+    var items = [], n = 0, i;
+    if (kind === "snack") {
+      for (i = 0; i < state.snackCart.length; i++) {
+        var c = state.snackCart[i];
+        n += Number(c.qty) || 0;
+        items.push('<span>' + esc(c.name) + "×" + c.qty + "</span>");
+      }
+    } else {
+      var o = vapeOrder();
+      n = o.sticks;
+      for (i = 0; i < o.lines.length; i++) {
+        var l = o.lines[i];
+        items.push('<span>' + (l.gen === 2 ? "二代 " : "一代 ") + esc(l.name) + "×" + l.qty + "</span>");
+      }
+    }
+    return '<div class="mg-sec">' +
+      '<div class="mg-sec-h">' + title + ' <span class="cnt">' + n + (kind === "snack" ? " 件" : " 根") + "</span></div>" +
+      '<div class="mg-items">' + items.join("") + "</div>" +
+      '<div class="split-rows">' + mgRowHtml(kind, parts, isVape) + "</div>" +
+      '<button type="button" class="split-add" data-mg="add" data-mgkind="' + kind + '">＋ 加一笔</button>' +
+      "</div>";
+  }
+  function mgTotalsHtml() {
+    var sp = splitTotals(mergeState.snack, false);
+    var vp = splitTotals(mergeState.vape, true);
+    var vpPay = splitPayable(mergeState.vape, true);
+    var total = round2(sp.grand + vpPay);
+    var rmb = round2((sp.rmbActual || 0) + (vp.rmbActual || 0));
+    var h = '<div class="mg-total">' +
+      '<div class="l"><span>🍜 零食饮料应收</span><b>' + fmtMoney(sp.grand) + "</b></div>" +
+      '<div class="l"><span>🦆 鸭嘴兽应收</span><b>' + fmtMoney(vpPay) + "</b></div>" +
+      '<div class="l"><span>刷卡手续费</span><b>' + fmtMoney(round2(sp.feeSum + vp.feeSum + splitExtraFee(true, vp.vapeAdd))) + "</b></div>" +
+      (vp.vapeAdd > 0.005 ? '<div class="l"><span>鸭嘴兽刷卡加价</span><b>' + fmtMoney(vp.vapeAdd) + "</b></div>" : "") +
+      (rmb > 0.005 ? '<div class="l"><span>人民币合计</span><b>¥' + rmb.toFixed(2) + "</b></div>" : "") +
+      "</div>" +
+      '<div class="mg-total-line"><span>合计应收</span><b>' + fmtMoney(total) + "</b></div>";
+    return { html: h, total: total };
+  }
+  function renderMerge() {
+    var h = "";
+    h += mgSecHtml("snack", "🍜 零食饮料", false);
+    h += mgSecHtml("vape", "🦆 鸭嘴兽", true);
+    var t = mgTotalsHtml();
+    h += t.html;
+    h += '<label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:#4b5751;margin-top:10px;justify-content:center;">' +
+      '<input type="checkbox" id="mergeSync"' + (mergeState.sync ? " checked" : "") + "> 两类用同一种收款方式（关掉 = 各收各的）</label>";
+    document.getElementById("mergeBody").innerHTML = h;
+    document.getElementById("mergeOk").textContent = "✓ 一次收齐 " + fmtMoney(t.total);
+  }
+  function mgRefreshTotals() {
+    var t = mgTotalsHtml();
+    var box = document.querySelector("#mergeBody .mg-total");
+    if (box) box.outerHTML = t.html;
+    else {
+      // 整块替换后要把下面的合计行也更新
+      var lines = document.querySelectorAll("#mergeBody .mg-total-line");
+      if (lines.length) lines[lines.length - 1].querySelector("b").textContent = fmtMoney(t.total);
+    }
+    document.getElementById("mergeOk").textContent = "✓ 一次收齐 " + fmtMoney(t.total);
+    // 每笔应收
+    var kinds = ["snack", "vape"];
+    for (var k = 0; k < kinds.length; k++) {
+      var parts = mgParts(kinds[k]);
+      var rows = document.querySelectorAll('#mergeBody [data-mgkind="' + kinds[k] + '"]');
+      var dues = document.querySelectorAll("#mergeBody .spl-due");
+      // 简单起见：直接按顺序刷新两类所有行的应收（DOM 顺序和 parts 一致）
+    }
+    var dues = document.querySelectorAll("#mergeBody .spl-due");
+    var all = mergeState.snack.concat(mergeState.vape);
+    for (var i = 0; i < dues.length && i < all.length; i++) dues[i].textContent = fmtMoney(splitPartDue(all[i]));
+  }
+  function mgAddPart(kind) {
+    var parts = mgParts(kind);
+    var last = parts[parts.length - 1];
+    var half = round2((Number(last.amount) || 0) / 2);
+    var np = splitPartNew(last.payType, half);
+    last.amount = round2((Number(last.amount) || 0) - half);
+    parts.push(np);
+    renderMerge();
+  }
+  // 两类同步方式：只同步「各只有一笔」的那种，拆开的各自保留
+  function mgSyncPay(kind, val) {
+    if (!mergeState.sync) return;
+    var other = kind === "snack" ? mergeState.vape : mergeState.snack;
+    var cur = mgParts(kind);
+    if (cur.length === 1 && other.length === 1) {
+      other[0].payType = val;
+      other[0].rmb = null;
+      if (val === "cash" && !other[0].cashChannel) other[0].cashChannel = "cash";
+      if (val === "rmb" && !other[0].rmbChannel) other[0].rmbChannel = "wx";
+    }
+  }
+  function onMergeEvent(e) {
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    var kind = el.getAttribute("data-mgkind");
+    var act = el.getAttribute("data-mg");
+    if (!kind) {
+      // 「同一种方式」开关
+      if (el.id === "mergeSync") {
+        mergeState.sync = !!el.checked;
+        if (mergeState.sync && mergeState.snack.length === 1 && mergeState.vape.length === 1) {
+          mergeState.vape[0].payType = mergeState.snack[0].payType;
+          mergeState.vape[0].rmb = null;
+        }
+        renderMerge();
+      }
+      return;
+    }
+    var parts = mgParts(kind);
+    if (act === "add") { mgAddPart(kind); return; }
+    var idx = parseInt(el.getAttribute("data-idx"), 10);
+    if (isNaN(idx) || !parts[idx]) return;
+    if (act === "amount") {
+      var v = parseFloat(el.value);
+      parts[idx].amount = (isNaN(v) || v < 0) ? 0 : round2(v);
+      if (parts[idx].payType === "rmb") {
+        parts[idx].rmb = null;
+        var re = document.querySelector('#mergeBody input[data-mg="rmb"][data-mgkind="' + kind + '"][data-idx="' + idx + '"]');
+        if (re && document.activeElement !== re) re.value = splitPartRmb(parts[idx]) != null ? splitPartRmb(parts[idx]) : "";
+      }
+      mgRefreshTotals();
+    } else if (act === "rmb") {
+      parts[idx].rmb = el.value;
+      mgRefreshTotals();
+    } else if (act === "pay") {
+      var pv2 = el.getAttribute("data-val") || "cash";
+      parts[idx].payType = pv2;
+      parts[idx].rmb = null;
+      if (pv2 === "cash" && !parts[idx].cashChannel) parts[idx].cashChannel = "cash";
+      if (pv2 === "rmb" && !parts[idx].rmbChannel) parts[idx].rmbChannel = "wx";
+      mgSyncPay(kind, pv2);
+      renderMerge();
+    } else if (act === "cashch") {
+      parts[idx].cashChannel = el.value;
+      renderMerge();
+    } else if (act === "rmbch") {
+      parts[idx].rmbChannel = el.value;
+      renderMerge();
+    } else if (act === "del") {
+      if (parts.length <= 1) return;
+      parts.splice(idx, 1);
+      renderMerge();
+    }
+  }
+  function openMerge(fromKind) {
+    if (!state.snackCart.length || !state.vapeCart.length) {
+      try { toast("两类都有东西才能一起收", "#b45309"); } catch (e) {}
+      return;
+    }
+    var base = fromKind === "vape" ? vapePayType() : snackPayType();
+    var sp, vp;
+    if (snackSplitParts) sp = mgClone(snackSplitParts);
+    else sp = [splitPartNew(base, snackCartSubtotal())];
+    if (vapeSplitParts) vp = mgClone(vapeSplitParts);
+    else vp = [splitPartNew(base, vapeOrder().subtotal)];
+    mergeState = { snack: sp, vape: vp, sync: true };
+    renderMerge();
+    mergeOverlay.classList.add("show");
+  }
+  function closeMerge() {
+    if (mergeOverlay) mergeOverlay.classList.remove("show");
+    mergeState = null;
+    try { updateMergeEntry("snack"); updateMergeEntry("vape"); } catch (e) {}
+  }
+  function confirmMerge() {
+    if (!mergeState) return;
+    var subS = snackCartSubtotal(), order = vapeOrder();
+    var sf = partsRecordFields(mergeState.snack, subS, false);
+    var vf = partsRecordFields(mergeState.vape, order.subtotal, true);
+    var sdate = bizDate(Date.now()), rdate = fmtDate(Date.now()), nowHM = fmtHM(Date.now()), ts = Date.now();
+    var sItems = state.snackCart.map(function (c) { return { name: c.name, price: c.price, qty: c.qty }; });
+    var sRec = {
+      id: genId(), date: sdate, realDate: rdate, time: nowHM, items: sItems,
+      subtotal: subS, fee: sf.fee, grand: sf.grand, rmb: sf.rmb, discount: sf.discount,
+      payType: sf.payType, cashChannel: sf.cashChannel, rmbChannel: sf.rmbChannel,
+      parts: sf.parts, merge: 1, ts: ts
+    };
+    var vItems = order.lines.map(function (l) { return { gen: l.gen, name: l.name, qty: l.qty, unit: l.unit, amount: l.amount }; });
+    var vRec = {
+      id: genId(), date: sdate, realDate: rdate, time: nowHM, items: vItems,
+      sticks: order.sticks, subtotal: order.subtotal, cardAdd: vf.cardAdd, fee: vf.fee, grand: vf.grand,
+      payType: vf.payType, rmb: vf.rmb, cashChannel: vf.cashChannel, rmbChannel: vf.rmbChannel,
+      parts: vf.parts, merge: 1, ts: ts
+    };
+    // 扣库存（各扣各的）
+    var i, j;
+    for (i = 0; i < sItems.length; i++) {
+      for (j = 0; j < state.snackMenu.length; j++) {
+        if (state.snackMenu[j].name === sItems[i].name) {
+          state.snackMenu[j].stock = Math.max(0, (Number(state.snackMenu[j].stock) || 0) - sItems[i].qty);
+          break;
+        }
+      }
+    }
+    for (i = 0; i < order.lines.length; i++) {
+      var ln = order.lines[i];
+      for (j = 0; j < state.vapes.length; j++) {
+        if (state.vapes[j].gen === ln.gen && state.vapes[j].name === ln.name) {
+          state.vapes[j].stock = Math.max(0, (Number(state.vapes[j].stock) || 0) - ln.qty);
+          break;
+        }
+      }
+    }
+    state.snackHistory.push(sRec);
+    state.vapeHistory.push(vRec);
+    state.snackCart = [];
+    state.vapeCart = [];
+    snackSplitParts = null;
+    vapeSplitParts = null;
+    mergeState = null;
+    closeMerge();
+    save(); renderSnacks(); renderVapes(); renderStats();
+    var total = round2(sRec.grand + vRec.grand);
+    try {
+      notifyWeChat("🧾 混合单 收 " + fmtMoney(total),
+        "零食：" + (sItems.map(function (x) { return x.name + "×" + x.qty; }).join("、")) +
+        "　" + fmtMoney(sRec.grand) + "（" + partsPayText(sRec.parts) + "）\n" +
+        "鸭嘴兽：" + (vItems.map(function (x) { return (x.gen === 2 ? "二代" : "一代") + x.name + "×" + x.qty; }).join("、")) +
+        "　" + fmtMoney(vRec.grand) + "（" + partsPayText(vRec.parts) + "）");
+    } catch (e) {}
+    logOp("零食结算（合并）", (sItems.map(function (x) { return x.name + "×" + x.qty; }).join("、")) +
+          "　" + fmtMoney(sRec.grand) + "（" + partsPayText(sRec.parts) + "）");
+    logOp("鸭嘴兽结算（合并）", (vItems.map(function (x) { return (x.gen === 2 ? "二代" : "一代") + x.name + "×" + x.qty; }).join("、")) +
+          "　" + fmtMoney(vRec.grand) + "（" + partsPayText(vRec.parts) + "）");
+    try {
+      postToGoogle("snacks", [snackPayload(sRec)]);
+      postToGoogle("vapes", [vapePayload(vRec)]);
+    } catch (e) {}
+    // 提示条
+    try {
+      var st = document.getElementById("snackStatus");
+      if (st) { st.textContent = "已一起收款 " + fmtMoney(total) + "（零食 " + fmtMoney(sRec.grand) + " + 鸭嘴兽 " + fmtMoney(vRec.grand) + "）"; st.style.color = "var(--green-dark)"; }
+      var vt = document.getElementById("vapeStatus");
+      if (vt) { vt.textContent = "已一起收款 " + fmtMoney(total); vt.style.color = "var(--green-dark)"; }
+    } catch (e) {}
+  }
+
+  // 记录 → 收款小色块：多笔就多个色块，单笔保持原来的一个
+  function recPayChips(rec) {
+    var out = [];
+    if (rec && rec.parts && rec.parts.length) {
+      for (var i = 0; i < rec.parts.length; i++) {
+        var p = rec.parts[i];
+        var chan = p.payType === "cash" ? (p.cashChannel === "transfer" ? "转账" : "")
+                 : (p.payType === "rmb" ? (p.rmbChannel === "alipay" ? "支付宝" : "") : "");
+        out.push(payChip(chipCls(p.payType), payLabelOf(p.payType),
+                         p.due != null ? p.due : p.amount,
+                         p.payType === "rmb" ? p.rmb : null, chan));
+      }
+      return out;
+    }
+    if (!rec) return out;
+    out.push(payChip(chipCls(rec.payType), payLabelOf(rec.payType), rec.grand,
+                     rec.payType === "rmb" ? rec.rmb : null, payChanLabel(rec.payType, rec)));
+    return out;
+  }
+  function recPayChipsHtml(rec) {
+    var chips = recPayChips(rec), h = "";
+    for (var i = 0; i < chips.length; i++) {
+      h += '<span class="chip ' + esc(chips[i].cls) + '">' + esc(chips[i].txt) + "</span> ";
+    }
+    return h;
+  }
+
+  // 当前这一页实际要收多少（拆分模式按明细合计，否则按单笔方式）
+  function currentPayable(kind) {
+    if (kind === "snack") return snackSplitParts ? splitPayable(snackSplitParts, false) : snackCharges().grand;
+    return vapeSplitParts ? splitPayable(vapeSplitParts, true) : vapeCharges().grand;
+  }
+  // 两页都有东西时，结算区多一个「和另一类一起收」入口
+  function updateMergeEntry(kind) {
+    var btn = document.getElementById(kind + "MergeBtn");
+    if (!btn) return;
+    var hasMine = kind === "snack" ? state.snackCart.length > 0 : state.vapeCart.length > 0;
+    var hasOther = kind === "snack" ? state.vapeCart.length > 0 : state.snackCart.length > 0;
+    if (!hasMine || !hasOther || (kind === "snack" && snackMode === "attach")) { btn.style.display = "none"; return; }
+    var total = round2(currentPayable("snack") + currentPayable("vape"));
+    btn.style.display = "block";
+    var b = btn.querySelector("b");
+    if (b) b.textContent = fmtMoney(total);
+  }
+
   // filter：按姓名/电话模糊筛选
   function memberOptions(sel, filter) {
     if (!state.members.length) return '<option value="">（还没有会员）</option>';
@@ -12733,7 +13611,10 @@ body.dark .rec-wheel { color:#86efac; }
       rmb: rec.rmb != null ? rec.rmb : 0,
       // ★ v3.41.0：现金形式 / 人民币渠道（换设备、同步一圈也丢不了）
       cashChannel: rec.payType === "cash" ? (rec.cashChannel || "cash") : "",
-      rmbChannel: rec.payType === "rmb" ? (rec.rmbChannel || "wx") : ""
+      rmbChannel: rec.payType === "rmb" ? (rec.rmbChannel || "wx") : "",
+      // ★ 拆分付款：表格里多一列「收款明细」；Firebase 直接存数组（同步一圈保留）
+      payDetail: partsPayText(rec.parts) || "",
+      parts: Array.isArray(rec.parts) ? rec.parts : []
     };
   }
 
@@ -12757,7 +13638,9 @@ body.dark .rec-wheel { color:#86efac; }
       rmb: rec.rmb != null ? rec.rmb : 0,
       // ★ v3.41.0：现金形式 / 人民币渠道（换设备、同步一圈也丢不了）
       cashChannel: rec.payType === "cash" ? (rec.cashChannel || "cash") : "",
-      rmbChannel: rec.payType === "rmb" ? (rec.rmbChannel || "wx") : ""
+      rmbChannel: rec.payType === "rmb" ? (rec.rmbChannel || "wx") : "",
+      payDetail: partsPayText(rec.parts) || "",
+      parts: Array.isArray(rec.parts) ? rec.parts : []
     };
   }
 
@@ -14234,6 +15117,27 @@ function pullTableStates() {
 
 
   // 从表格拉回来的电子烟记录
+  // 云端 / 本机的 parts 归一化（Firebase 一圈拉回来字段还在；表格没有这套 → 老字段兜底）
+  function cleanPayParts(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var p = raw[i] || {};
+      var pt = (p.payType === "card" || p.payType === "刷卡") ? "card"
+             : ((p.payType === "rmb" || p.payType === "人民币") ? "rmb" : "cash");
+      out.push({
+        amount: numOr(p.amount, 0),
+        payType: pt,
+        fee: numOr(p.fee, 0),
+        due: numOr(p.due, numOr(p.amount, 0)),
+        rmb: p.rmb == null || p.rmb === "" ? null : numOr(p.rmb, 0),
+        cashChannel: p.cashChannel === "transfer" ? "transfer" : "cash",
+        rmbChannel: p.rmbChannel === "alipay" ? "alipay" : "wx"
+      });
+    }
+    return out;
+  }
+
   function cleanVape(h) {
     if (!h) return null;
     var raw = h.items, items = [], i;
@@ -14274,7 +15178,8 @@ function pullTableStates() {
       // ★ v3.41.0：现金形式 / 人民币渠道（老数据没有 → 默认 现金 / 微信）
       cashChannel: h.cashChannel === "transfer" ? "transfer" : "cash",
       rmbChannel: h.rmbChannel === "alipay" ? "alipay" : "wx",
-      rmb: numOr(h.rmb, 0)
+      rmb: numOr(h.rmb, 0),
+      parts: cleanPayParts(h.parts)
     };
   }
 
@@ -14312,7 +15217,9 @@ function pullTableStates() {
       payType: (h.payType === "刷卡" || h.payType === "card") ? "card" : ((h.payType === "人民币" || h.payType === "rmb") ? "rmb" : "cash"),
       // ★ v3.41.0：现金形式 / 人民币渠道
       cashChannel: h.cashChannel === "transfer" ? "transfer" : "cash",
-      rmbChannel: h.rmbChannel === "alipay" ? "alipay" : "wx"
+      rmbChannel: h.rmbChannel === "alipay" ? "alipay" : "wx",
+      // ★ 拆分付款：多笔收款明细（Firebase 同步保留；表格拉回来没有 → 空数组按单笔）
+      parts: cleanPayParts(h.parts)
     };
   }
 
@@ -15195,7 +16102,10 @@ jsonpGet(t, onRes);
     }
     return { subtotal: sub, fee: fee, grand: grand, payType: pt, rmb: rmb, discount: round2(sub - grand + fee) };
   }
-  function snackPayLabel(p) { return p === "rmb" ? "人民币" : (p === "card" ? "刷卡" : "现金"); }
+  function snackPayLabel(p) {
+    if (p === "mixed") return "混合付";
+    return p === "rmb" ? "人民币" : (p === "card" ? "刷卡" : "现金");
+  }
 
   // ★ v3.41.0：零食 / 鸭嘴兽结账也支持「现金 → 纸币 / 转账」「人民币 → 微信 / 支付宝」（用户要求，和台费一致）
   var snackCashChannel = "cash", snackRmbChannel = "wx";
@@ -15309,6 +16219,7 @@ jsonpGet(t, onRes);
   }
   function setSnackMode(m) {
     snackMode = (m === "attach") ? "attach" : "single";
+    if (snackMode === "attach") snackSplitParts = null;   // 挂桌就按小计挂，不用拆分付款
     var btns = document.querySelectorAll("#snackMode [data-snackmode]");
     for (var i = 0; i < btns.length; i++) {
       btns[i].className = "snack-mode-btn" + (btns[i].getAttribute("data-snackmode") === snackMode ? " on" : "");
@@ -16427,7 +17338,8 @@ jsonpGet(t, onRes);
     var lEl = document.getElementById("snackPillLabel");
     if (nEl) nEl.textContent = n;
     if (lEl) lEl.textContent = snackMode === "attach" ? "金额" : "应收";
-    if (sEl) sEl.textContent = "" + fmtMoney((snackMode === "attach" ? snackCartSubtotal() : snackCharges().grand));
+    if (sEl) sEl.textContent = "" + fmtMoney(snackSplitParts ? splitTotals(snackSplitParts, false).grand
+                                             : (snackMode === "attach" ? snackCartSubtotal() : snackCharges().grand));
   }
   // 当前点单面板：看得到选了啥 / 改数量 / 删除（商品缩略图 + 单价 + 库存）
   function renderSnackCart() {
@@ -16556,6 +17468,8 @@ jsonpGet(t, onRes);
     // v3.41.2：支付按钮上不再显示「+1.2%」（用户要求），手续费率只在下面的小字里说明
     renderSnackAttachTable();
     renderSnackHistory();
+    renderPaySplitUI("snack");
+    updateMergeEntry("snack");
   }
 
   // ★ 零食/电子烟记录的时间显示：凌晨那几笔要标「次日」✗
@@ -16757,7 +17671,7 @@ rows += "<tr style=\"background:#f7fbf8;\">" +
             '<div class="rec-item-line">小计 ' + fmtMoney(Number(h.subtotal || 0)) +
             (showFee && notes.length ? " · " + esc(notes.join("　")) : "") + "</div></div>" +
           '<div class="rec-bottom"><span class="rec-pays">' +
-            recPayChip(h.payType, h.grand, h.payType === "rmb" ? h.rmb : null, payChanLabel(h.payType, h)) +
+            recPayChipsHtml(h) +
           '</span><span class="rec-acts">' +
             '<button class="row-edit" data-snackedit="' + idx + '">编辑</button>' +
             '<button class="row-edit" data-snackdel="' + idx + '" data-armkey="snack-del"' +
@@ -16770,7 +17684,7 @@ rows += "<tr style=\"background:#f7fbf8;\">" +
           '<td class="money">' + fmtMoney(Number(h.subtotal || 0)) + "</td>" +
           '<td class="grand">' + fmtMoney(Number(h.grand || 0)) +
             (showFee && notes.length ? '<div class="cell-note">' + esc(notes.join("　")) + "</div>" : "") + "</td>" +
-          '<td class="pay-cell">' + recPayChip(h.payType, h.grand, h.payType === "rmb" ? h.rmb : null, payChanLabel(h.payType, h)) + "</td>" +
+          '<td class="pay-cell">' + recPayChipsHtml(h) + "</td>" +
           '<td style="white-space:nowrap;"><button class="row-edit" data-snackedit="' + idx + '">编辑</button> ' +
           '<button class="row-edit" data-snackdel="' + idx + '" data-armkey="snack-del"' +
             (armed ? ' style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;font-weight:700;"' : "") + ">" +
@@ -16786,7 +17700,7 @@ rows += "<tr style=\"background:#f7fbf8;\">" +
   }
 
   document.getElementById("snackClearCart").addEventListener("click", function () {
-    state.snackCart = []; save(); renderSnacks();
+    state.snackCart = []; snackSplitParts = null; save(); renderSnacks();
   });
   document.querySelectorAll('input[name="snackPay"]').forEach(function (el) {
     el.addEventListener("change", function () {
@@ -17418,6 +18332,11 @@ document.getElementById("seItemsList").addEventListener("click", function (e) {
     document.getElementById("seDelete").removeAttribute("data-arming");
     document.getElementById("seDelete").textContent = "删除这条记录";
     updateSePreview();
+    if (h.parts && h.parts.length > 1) {
+      document.getElementById("sePreview").innerHTML +=
+        '<br><span style="color:#b45309;">✎ 这条是多笔收款（' + esc(partsPayText(h.parts)) +
+        "）：这里只改小计 / 时间 / 品项，收款方式会按比例保留；要重拆分请删掉重结。</span>";
+    }
     snackEditOverlay.classList.add("show");
   }
   function closeSnackEdit() {
@@ -17488,13 +18407,27 @@ document.getElementById("seItemsList").addEventListener("click", function (e) {
     h.ts = ts;
     h.items = items;
     h.subtotal = round2(sub);
-    h.payType = pt;
-    h.fee = fee;
-    h.grand = round2(grand);
-    h.discount = round2(round2(sub + fee) - round2(grand));
-    h.rmb = (pt === "rmb") ? (parseFloat(seEl("seRmb").value) || (state.fxRate > 0 ? round2(sub * state.fxRate) : 0)) : 0;
-    h.cashChannel = (pt === "cash") ? seCashChannel : "";      // ★ v3.41.0
-    h.rmbChannel = (pt === "rmb") ? seRmbChannel : "";
+    if (h.parts && h.parts.length > 1) {
+      // ★ 拆分付款的记录：保留每笔的收款方式，只按新的小计等比缩放金额
+      h.parts = rescalePartsTo(h.parts, round2(sub));
+      var pf = partsRecordFields(h.parts, round2(sub), false);
+      h.payType = "mixed";
+      h.fee = pf.fee;
+      h.grand = pf.grand;
+      h.discount = pf.discount;
+      h.rmb = pf.rmb;
+      h.cashChannel = "";
+      h.rmbChannel = "";
+    } else {
+      h.parts = [];
+      h.payType = pt;
+      h.fee = fee;
+      h.grand = round2(grand);
+      h.discount = round2(round2(sub + fee) - round2(grand));
+      h.rmb = (pt === "rmb") ? (parseFloat(seEl("seRmb").value) || (state.fxRate > 0 ? round2(sub * state.fxRate) : 0)) : 0;
+      h.cashChannel = (pt === "cash") ? seCashChannel : "";      // ★ v3.41.0
+      h.rmbChannel = (pt === "rmb") ? seRmbChannel : "";
+    }
     if (!h.id) h.id = genId();
     save();
     renderSnacks();
@@ -17557,6 +18490,7 @@ document.getElementById("seItemsList").addEventListener("click", function (e) {
     switchTab("tables");
   });
   document.getElementById("snackSettle").addEventListener("click", function () {
+    if (snackSplitParts) { settleSnackByParts(); return; }
     var st = document.getElementById("snackStatus");
     if (!state.snackCart.length) { st.textContent = "点单是空的"; st.style.color = "var(--red)"; return; }
     var ch = snackCharges();
@@ -17788,7 +18722,7 @@ document.getElementById("seItemsList").addEventListener("click", function (e) {
     var nEl = document.getElementById("vapePillN");
     var sEl = document.getElementById("vapePillSum");
     if (nEl) nEl.textContent = n;
-    if (sEl) sEl.textContent = "" + fmtMoney(vapeCharges().grand);
+    if (sEl) sEl.textContent = "" + fmtMoney(vapeSplitParts ? splitPayable(vapeSplitParts, true) : vapeCharges().grand);
   }
 
   // 点单行的小缩略图（有照片用照片，没有用 emoji）
@@ -17940,6 +18874,8 @@ document.getElementById("seItemsList").addEventListener("click", function (e) {
     payChSync("vapeCashChWrap", "data-vapecashch", vapeCashChannel);
     payChSync("vapeRmbChWrap", "data-vapermch", vapeRmbChannel);
     updateVapePill();
+    renderPaySplitUI("vape");
+    updateMergeEntry("vape");
   }
 
   function renderVapeHistory() {
@@ -17993,7 +18929,7 @@ document.getElementById("seItemsList").addEventListener("click", function (e) {
             '<div class="rec-item-line">小计 ' + fmtMoney(Number(h.subtotal || 0)) +
             (showFee && notes.length ? " · " + esc(notes.join("　")) : "") + "</div></div>" +
           '<div class="rec-bottom"><span class="rec-pays">' +
-            recPayChip(h.payType, h.grand, h.payType === "rmb" ? h.rmb : null, payChanLabel(h.payType, h)) +
+            recPayChipsHtml(h) +
           '</span><span class="rec-acts">' +
             '<button class="row-edit" data-vapeedit="' + idx + '">编辑</button>' +
             '<button class="row-edit" data-vapedelrec="' + idx + '" data-armkey="vape-del"' +
@@ -18005,7 +18941,7 @@ rows += "<tr>" +
           '<td class="money">' + fmtMoney(Number(h.subtotal || 0)) + "</td>" +
           '<td class="grand">' + fmtMoney(Number(h.grand || 0)) +
             (showFee && notes.length ? '<div class="cell-note">' + esc(notes.join("　")) + "</div>" : "") + "</td>" +
-          '<td class="pay-cell">' + recPayChip(h.payType, h.grand, h.payType === "rmb" ? h.rmb : null, payChanLabel(h.payType, h)) + "</td>" +
+          '<td class="pay-cell">' + recPayChipsHtml(h) + "</td>" +
           '<td style="white-space:nowrap;"><button class="row-edit" data-vapeedit="' + idx + '">编辑</button> ' +
           '<button class="row-edit" data-vapedelrec="' + idx + '" data-armkey="vape-del"' +
             (armed ? ' style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;font-weight:700;"' : "") + ">" +
@@ -18310,7 +19246,7 @@ rows += "<tr>" +
     save(); renderVapeCart(); renderVapeMenu();   // 数量变了 → 卡片上的档位价也要变
   });
   document.getElementById("vapeClear").addEventListener("click", function () {
-    state.vapeCart = []; save(); renderVapeCart(); renderVapeMenu();
+    state.vapeCart = []; vapeSplitParts = null; save(); renderVapeCart(); renderVapeMenu();
     document.getElementById("vapeStatus").textContent = "";
   });
   document.querySelectorAll('input[name="vapePay"]').forEach(function (el) {
@@ -18517,6 +19453,11 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
     document.getElementById("veDelete").removeAttribute("data-arming");
     document.getElementById("veDelete").textContent = "删除这条记录";
     updateVePreview();
+    if (h.parts && h.parts.length > 1) {
+      document.getElementById("vePreview").innerHTML +=
+        '<br><span style="color:#b45309;">✎ 这条是多笔收款（' + esc(partsPayText(h.parts)) +
+        "）：这里只改小计 / 时间 / 品项，收款方式会按比例保留；要重拆分请删掉重结。</span>";
+    }
     vapeEditOverlay.classList.add("show");
   }
   function closeVapeEdit() { vapeEditOverlay.classList.remove("show"); vapeEditIndex = null; }
@@ -18579,13 +19520,26 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
     h.items = items;
     h.sticks = sticks;
     h.subtotal = round2(sub);
-    h.cardAdd = round2(add);
-    h.fee = fee;
-    h.grand = round2(grand);
-    h.payType = pt;
-    h.rmb = (pt === "rmb") ? (parseFloat(veEl("veRmb").value) || (state.fxRate > 0 ? round2(grand * state.fxRate) : 0)) : 0;
-    h.cashChannel = (pt === "cash") ? veCashChannel : "";      // ★ v3.41.0
-    h.rmbChannel = (pt === "rmb") ? veRmbChannel : "";
+    if (h.parts && h.parts.length > 1) {
+      h.parts = rescalePartsTo(h.parts, round2(sub));
+      var pf2 = partsRecordFields(h.parts, round2(sub), true);
+      h.cardAdd = pf2.cardAdd;
+      h.fee = pf2.fee;
+      h.grand = pf2.grand;
+      h.payType = "mixed";
+      h.rmb = pf2.rmb;
+      h.cashChannel = "";
+      h.rmbChannel = "";
+    } else {
+      h.parts = [];
+      h.cardAdd = round2(add);
+      h.fee = fee;
+      h.grand = round2(grand);
+      h.payType = pt;
+      h.rmb = (pt === "rmb") ? (parseFloat(veEl("veRmb").value) || (state.fxRate > 0 ? round2(grand * state.fxRate) : 0)) : 0;
+      h.cashChannel = (pt === "cash") ? veCashChannel : "";      // ★ v3.41.0
+      h.rmbChannel = (pt === "rmb") ? veRmbChannel : "";
+    }
     if (!h.id) h.id = genId();
     save(); renderVapes(); renderStats(); closeVapeEdit();
     postToGoogle("vapes", [vapePayload(h)]);
@@ -18627,6 +19581,7 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
   });
 
   document.getElementById("vapeSettle").addEventListener("click", function () {
+    if (vapeSplitParts) { settleVapeByParts(); return; }
     var st = document.getElementById("vapeStatus");
     if (!state.vapeCart.length) { st.textContent = "点单是空的"; st.style.color = "var(--red)"; return; }
     var ch = vapeCharges();
@@ -22161,15 +23116,23 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
       r.snackFee += Number(s.fee) || 0;
       r.snackGrand += Number(s.grand) || 0;
       r.snackCount++;
-      if (s.payType === "card") r.card += Number(s.grand) || 0;
+      if (s.parts && s.parts.length) {
+        for (var spi = 0; spi < s.parts.length; spi++) {
+          var spp = s.parts[spi];
+          var samt = Number(spp.due != null ? spp.due : spp.amount) || 0;
+          if (spp.payType === "cash") r.cash = round2(r.cash + samt);
+          else if (spp.payType === "rmb") { r.rmb = round2(r.rmb + samt); r.rmbActual = round2(r.rmbActual + (Number(spp.rmb) || 0)); }
+          else r.card = round2(r.card + samt);
+        }
+      } else if (s.payType === "card") r.card += Number(s.grand) || 0;
       else if (s.payType === "rmb") { r.rmb += Number(s.grand) || 0; r.rmbActual += Number(s.rmb) || 0; }
       else r.cash += Number(s.grand) || 0;
       var items = "";
       for (var q = 0; q < s.items.length; q++) { if (q) items += "、"; items += s.items[q].name + "×" + s.items[q].qty; }
       r.txns.push({
         kind: "snack", dt: s.date, t: txnTimeWithReal(s, s.time), d: items, a: Number(s.grand) || 0,
-        chips: [payChip(chipCls(s.payType), payLabelOf(s.payType), s.grand, s.payType === "rmb" ? s.rmb : null, payChanLabel(s.payType, s))],
-        info: (s.payType === "cash" && Number(s.discount) > 0.005 ? "抹零 -" + fmtMoney(Number(s.discount)) : "")
+        chips: recPayChips(s),
+        info: (Number(s.discount) > 0.005 ? "抹零 -" + fmtMoney(Number(s.discount)) : "")
       });
     }
     for (i = 0; i < state.vapeHistory.length; i++) {
@@ -22177,7 +23140,15 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
       if (!match(vh.date)) continue;
       r.vapeGrand += Number(vh.grand) || 0;
       r.vapeCount++;
-      if (vh.payType === "rmb") r.rmbActual += Number(vh.rmb) || 0;
+      if (vh.parts && vh.parts.length) {
+        for (var vpi = 0; vpi < vh.parts.length; vpi++) {
+          var vpp = vh.parts[vpi];
+          var vamt = Number(vpp.due != null ? vpp.due : vpp.amount) || 0;
+          if (vpp.payType === "cash") r.cash = round2(r.cash + vamt);
+          else if (vpp.payType === "rmb") { r.rmb = round2(r.rmb + vamt); r.rmbActual = round2(r.rmbActual + (Number(vpp.rmb) || 0)); }
+          else r.card = round2(r.card + vamt);
+        }
+      } else if (vh.payType === "rmb") r.rmbActual += Number(vh.rmb) || 0;
       else if (vh.payType === "cash") r.cash = round2(r.cash + (Number(vh.grand) || 0));
       else r.card = round2(r.card + (Number(vh.grand) || 0));
       var vitems = "";
@@ -22188,7 +23159,7 @@ document.getElementById("veItemsList").addEventListener("click", function (e) {
       }
       r.txns.push({
         kind: "vape", dt: vh.date, t: txnTimeWithReal(vh, vh.time), d: vitems, a: Number(vh.grand) || 0,
-        chips: [payChip(chipCls(vh.payType), payLabelOf(vh.payType), vh.grand, vh.payType === "rmb" ? vh.rmb : null, payChanLabel(vh.payType, vh))],
+        chips: recPayChips(vh),
         info: (Number(vh.cardAdd) > 0.005 ? "刷卡加价 " + fmtMoney(Number(vh.cardAdd)) : "")
       });
     }
