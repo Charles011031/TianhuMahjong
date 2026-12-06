@@ -6225,7 +6225,7 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.68.0";
+  var APP_VER = "v3.68.1";
   var APP_DATE = "2026-12-07";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6237,6 +6237,14 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.68.1", date: "2026-12-07", sum: "结算记录补上漏掉的抽奖，抽完立刻回填", items: [
+      "修复 抽奖发生在结算之前时结算记录不显示抽奖（多桌只有一条能看到）：现在抽奖页抽完按「桌号 + 开台时间」主动回填结算记录，并写回 `linkedRec`",
+      "修复 打开结算记录页的自动补拉只认内存里的开台时间戳，从云端拉回的记录全被跳过、永远补不上：改为按日期 + 开始时间解析（老记录只有分钟精度，允许 2 分钟误差），扫描最近 3 天，补上后写回云端",
+      "调整 结算记录存开台时间戳（`startTs` / `mergedTable` / `mergedStartTs`），换设备、刷新后也能对上场次",
+      "修复 抽奖记录页标记已领 / 作废后结算记录不跟着更新（以前要求结算记录里已有抽奖数组才写），现在没有就新建一条",
+      "修复 跨凌晨抽奖归属的营业日按开台时间算，不再落到隔壁天",
+      "测试 集成测试、抽奖记录页测试与全量界面测试全过，真实浏览器冒烟验证从云端拉回的旧记录自动补显示"
+    ] },
     { ver: "v3.68.0", date: "2026-12-07", sum: "台费按人分改成每人同额，一个数字输 N 次", items: [
       "调整 「台费 4 人分」「按人分账」「编辑记录平分台费」都改成同额：台费除以人数后每人向上取整到分，N 个人金额完全一样，刷卡实收也一样，店员只输一个数字按 N 次",
       "调整 多出的几分钱并进本桌台费，按台费计算规则处理，不显示「多收」，明细合计与应收始终一致，不再出现「还差 / 超出」提示",
@@ -6331,11 +6339,6 @@ body.dark .rec-wheel { color:#86efac; }
       "修复 编辑结算记录改会员扣款后旧扣款不退回：扣款流水带记录 id 精确匹配，老流水按扣后余额与桌名日期兜底，跨日结算也能找回",
       "修复 会员明细删掉的扣款刷新后复活：扣款行还原删除标记，已删除流水不参与余额重算，推送时带删除后的当前余额",
       "测试 新增 `case_settle_table_fee_discount` 界面用例，集成测试新增 3 个场景与 1 项静态检查"
-    ] },
-    { ver: "v3.62.2", date: "2026-12-01", sum: "转盘链接带版本号，避免看到旧页面", items: [
-      "修复 系统「抽奖」按钮的链接加 `?v=当前版本`，发布后打开一定是新转盘页，不再被 GitHub Pages 的 10 分钟缓存卡在旧版",
-      "调整 转盘页加 no-cache 声明",
-      "测试 线上确认新链接、新按钮与输入框 16px"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -7690,23 +7693,30 @@ body.dark .rec-wheel { color:#86efac; }
       }).catch(function () {});
     });
   }
-  // 旧结算记录补关联：打开结算记录页时，对缺抽奖（或抽奖条数不够）的最近记录补拉一次
+  // 旧结算记录补关联：打开结算记录页时，对最近几天的记录补拉抽奖并回填
+  // ★ v3.69.0：以前只认 h.startTs（只在刚结算那台机器的内存里有，云端记录不存）
+  //   → 从云端拉回的记录全被跳过、永远补不上。现在按 date + start 解析开台时间，
+  //   并且扫描最近 3 天的记录（不再只取数组前 8 条）。
   var wheelRepairAt = 0;
   function repairWheelRecords() {
     var now = Date.now();
     if (now - wheelRepairAt < 60000) return;
     wheelRepairAt = now;
     var targets = [];
-    for (var i = 0; i < state.history.length && targets.length < 8; i++) {
+    for (var i = 0; i < state.history.length && targets.length < 60; i++) {
       var h = state.history[i];
-      if (!h || !h.startTs || !h.tableNo) continue;
-      targets.push(h);
+      if (!h || !h.tableNo) continue;
+      var s = recordStartTs(h);
+      if (!s) continue;
+      // 只补最近 3 天（更早的记录没人天天看，也省得每次重拉）
+      if (now - s > 3 * 86400000) continue;
+      targets.push({ rec: h, startTs: s });
     }
     if (!targets.length) return;
     var byDay = {};
-    targets.forEach(function (h) {
-      var day = bizDate(h.startTs);
-      (byDay[day] = byDay[day] || []).push(h);
+    targets.forEach(function (tg) {
+      var day = bizDate(tg.startTs);
+      (byDay[day] = byDay[day] || []).push(tg);
     });
     Object.keys(byDay).forEach(function (day) {
       fetch(wheelUrl("wheelDraws/" + day) + "?t=" + Date.now(), { cache: "no-store" }).then(function (res) {
@@ -7717,25 +7727,39 @@ body.dark .rec-wheel { color:#86efac; }
           return w && w.id && !w.deleted;
         });
         var changed = false;
-        byDay[day].forEach(function (h) {
-          var ms = Number(h.startTs) || 0;
+        byDay[day].forEach(function (tg) {
+          var h = tg.rec, s = tg.startTs;
           var mNo = Number(h.mergedTable) || 0;
           var mS = Number(h.mergedStartTs) || 0;
           var picked = all.filter(function (w) {
             var ws = Number(w.sessionStart) || 0;
-            if (Number(w.table) === Number(h.tableNo) && ws === ms) return true;
-            if (mNo && mS && Number(w.table) === mNo && ws === mS) return true;
+            if (!ws) return false;
+            // ★ 云端老记录只有「时:分」精度（秒被抹成 0）→ 允许 2 分钟误差
+            var near = function (a) { return Math.abs(ws - a) < 120000; };
+            if (Number(w.table) === Number(h.tableNo) && near(s)) return true;
+            if (mNo && mS && Number(w.table) === mNo && near(mS)) return true;
             return false;
           });
           if (!picked.length) return;
           picked.sort(function (a, b) { return String(a.at || "").localeCompare(String(b.at || "")); });
-          var have = Array.isArray(h.wheel) ? h.wheel.length : 0;
-          if (picked.length <= have) return;          // 已经关联过，不重复写
-          h.wheel = picked.map(mapWheel);
+          var next = picked.map(mapWheel);
+          var haveIds = (Array.isArray(h.wheel) ? h.wheel : []).map(function (x) { return String(x && x.drawId || ""); }).join(",");
+          var nextIds = next.map(function (x) { return String(x && x.drawId || ""); }).join(",");
+          if (haveIds === nextIds) return;          // 已经一致，不重复写
+          h.wheel = next;
           changed = true;
           try { postToGoogle("records", [recordPayload(h)]); } catch (e) {}
+          try {
+            picked.forEach(function (w) {
+              if (String(w.linkedRec || "") === String(h.id || "")) return;
+              var linked = Object.assign({}, w, { linkedRec: h.id });
+              fetch(wheelUrl("wheelDraws/" + day + "/" + w.id), {
+                method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(linked)
+              }).catch(function () {});
+            });
+          } catch (e) {}
         });
-        if (changed) { try { renderHistory(); } catch (e) {} }
+        if (changed) { try { save(true); } catch (e) {} try { renderHistory(); } catch (e) {} }
       }).catch(function () {});
     });
   }
@@ -12657,6 +12681,10 @@ body.dark .rec-wheel { color:#86efac; }
       // ★ v3.63.0：结算时刻也存（编辑记录退旧扣款时，跨日结算靠它对上流水）
       time: rec.time || "",
       tableNo: rec.tableNo,
+      // ★ v3.69.0：开台时间戳也存（换设备 / 刷新后补关联抽奖靠它对场次）
+      startTs: rec.startTs != null ? rec.startTs : "",
+      mergedTable: rec.mergedTable != null ? rec.mergedTable : "",
+      mergedStartTs: rec.mergedStartTs != null ? rec.mergedStartTs : 0,
       start: rec.start || "",
       end: rec.end || "",
       hours: isNaN(h) ? "" : h,
@@ -14137,6 +14165,10 @@ function pullTableStates() {
       realDate: r.realDate ? String(r.realDate) : "",
       tableNo: tableNo,
       name: (tableNo != null && tableNo !== "") ? (tableNo + " 号桌") : "",
+      // ★ v3.69.0：开台时间戳（老记录没有 → null，后面按 date + start 解析）
+      startTs: (r.startTs != null && r.startTs !== "" && isFinite(Number(r.startTs))) ? Number(r.startTs) : null,
+      mergedTable: (r.mergedTable != null && r.mergedTable !== "") ? Number(r.mergedTable) : "",
+      mergedStartTs: (r.mergedStartTs != null && r.mergedStartTs !== "" && isFinite(Number(r.mergedStartTs))) ? Number(r.mergedStartTs) : 0,
       date: date,
       // ★ v3.63.0：结算时刻（编辑记录退旧扣款时用来对上流水；老数据没有 → 空）
       time: r.time ? String(r.time) : "",
