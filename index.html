@@ -6352,7 +6352,7 @@ body.dark .merge-entry b { color: #f3e8ff; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.69.0";
+  var APP_VER = "v3.69.1";
   var APP_DATE = "2026-12-07";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
@@ -6364,6 +6364,10 @@ body.dark .merge-entry b { color: #f3e8ff; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.69.1", date: "2026-12-07", sum: "修混合收款改金额时合计行重复", items: [
+      "修复 合并收款弹窗里改金额时「合计应收」每改一次就多出一行、越改越长：现在合计行放在同一个容器里整块替换，只保留一行并跟着金额刷新",
+      "测试 界面测试新增「改金额后合计行只有一行」断言"
+    ] },
     { ver: "v3.69.0", date: "2026-12-07", sum: "零食鸭嘴兽支持拆分付款与一次合并收款", items: [
       "新增 零食饮料、鸭嘴兽结算区加「拆分付款」，一笔单可拆成现金 / 刷卡 / 人民币多笔收，人民币自动按汇率折算实收 ¥",
       "新增 两类同时购买时结算区出现「一起收款」入口，一次收钱后拆成零食、鸭嘴兽两条记录，库存各扣各的",
@@ -6456,16 +6460,6 @@ body.dark .merge-entry b { color: #f3e8ff; }
       "调整 系统顶部「🎰 抽奖」不再新开标签页，改成系统内弹窗（iframe 加载幸运转盘.html），打开时只有一张桌在计时会自动带桌号与场次，转盘页「关闭退回系统」在弹窗里改成关闭弹窗",
       "修复 转盘页「退出员工模式」按钮点了徽标不消失（`hidden` 被 `display:inline-flex` 覆盖），补全局 `[hidden]{display:none!important}`",
       "测试 本地验证弹窗打开关闭、员工模式进出与抽奖记录写入"
-    ] },
-    { ver: "v3.64.0", date: "2026-12-05", sum: "抽奖按场次留痕，加员工模式与留用券登记", items: [
-      "新增 每次抽奖写 Firebase `wheelDraws/<营业日>/<id>`，记录时间、桌号、开台时间（场次）、奖项、六格快照与持券人",
-      "新增 每桌每场只能抽一次，抽过即锁，转盘页显示「本场已抽：奖项」",
-      "新增 抽中留用券（8.8 / 6.6 折）登记微信名或电话，有效期到 12-31，过期自动标灰、不能核销",
-      "新增 结算记录显示本场备注和本场抽奖（奖项 / 持券人 / 状态），结算时按「桌号 + 开台时间」自动关联并回写 `linkedRec`",
-      "新增 抽奖记录页 `抽奖记录.html`：今天 / 近 7 天 / 全部，按场次分组，标记已领 / 作废，导出 CSV",
-      "新增 员工模式：设置里设 4~6 位 PIN（默认 8888），输 PIN 后本机 30 分钟不限次数抽奖（记录标员工补抽），并可在记录页编辑 / 软删，修改写痕迹",
-      "调整 转盘页加桌号下拉（记住上次）、员工模式与抽奖记录入口，系统设置加「员工模式 PIN」，结算记录卡与表格显示备注 + 抽奖，统计页加抽奖记录入口",
-      "测试 集成与界面验证每场一次锁定、券登记、结算关联、员工模式编辑删除"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -9801,8 +9795,10 @@ body.dark .merge-entry b { color: #f3e8ff; }
       '<div class="l"><span>刷卡手续费</span><b>' + fmtMoney(round2(sp.feeSum + vp.feeSum + splitExtraFee(true, vp.vapeAdd))) + "</b></div>" +
       (vp.vapeAdd > 0.005 ? '<div class="l"><span>鸭嘴兽刷卡加价</span><b>' + fmtMoney(vp.vapeAdd) + "</b></div>" : "") +
       (rmb > 0.005 ? '<div class="l"><span>人民币合计</span><b>¥' + rmb.toFixed(2) + "</b></div>" : "") +
-      "</div>" +
-      '<div class="mg-total-line"><span>合计应收</span><b>' + fmtMoney(total) + "</b></div>";
+      // ★ 合计行必须放进同一个 .mg-total 容器里：改金额时整块替换，
+      //   不然每改一次都会在下面多追加一行「合计应收」（用户实测截图）
+      '<div class="mg-total-line"><span>合计应收</span><b>' + fmtMoney(total) + "</b></div>" +
+      "</div>";
     return { html: h, total: total };
   }
   function renderMerge() {
@@ -9819,12 +9815,7 @@ body.dark .merge-entry b { color: #f3e8ff; }
   function mgRefreshTotals() {
     var t = mgTotalsHtml();
     var box = document.querySelector("#mergeBody .mg-total");
-    if (box) box.outerHTML = t.html;
-    else {
-      // 整块替换后要把下面的合计行也更新
-      var lines = document.querySelectorAll("#mergeBody .mg-total-line");
-      if (lines.length) lines[lines.length - 1].querySelector("b").textContent = fmtMoney(t.total);
-    }
+    if (box) box.outerHTML = t.html;   // 合计行在这个容器里 → 只会替换，不会越加越多
     document.getElementById("mergeOk").textContent = "✓ 一次收齐 " + fmtMoney(t.total);
     // 每笔应收
     var kinds = ["snack", "vape"];
