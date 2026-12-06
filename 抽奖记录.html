@@ -148,7 +148,9 @@ const STAFF_UNTIL_KEY = "tianhu-wheel-staff-until";
 const DRAW_QUEUE_KEY = "tianhu-wheel-draw-queue";
 const VOUCHERS = { "台费8.8折券": true, "台费6.6折券": true };
 const EXPIRES_ON = "2026-12-31";
-const PRIZES = ["送4瓶饮料", "免一个小时台费", "台费8.8折券", "小礼品", "台费6.6折券", "任选两份零食"];
+// 六个奖项原文 —— 运行时从云端「幸运转盘奖项」设置同步（和转盘一致）；
+// 这里是读不到云端时的兜底默认
+let PRIZES = ["送4瓶饮料", "免一个小时台费", "台费8.8折券", "小礼品", "台费6.6折券", "任选两份零食"];
 
 function pad2(n) { return ("0" + n).slice(-2); }
 // ★ v3.64.5：营业日起算跟随系统设置（settings/set_bizStart），默认 08:00
@@ -312,9 +314,10 @@ const CHART_COLORS = ["#2f8f5b", "#d9a13b", "#7c5cbf", "#3b82c4", "#c05a8e", "#e
 const CHART_EXTRA = ["#8a6f4b", "#4f8f8f", "#a05a5a", "#6b6b9e"];
 let prizeFilter = "";
 
+// ★ 奖项名按原文显示：不再把「任选一份零食」等历史名字硬改成别的奖项名；
+//   转盘奖项设置改了，记录里的新名字自然跟着变
 function normPrize(name) {
-  const s = String(name == null ? "" : name).replace(/\s+/g, "");
-  return s === "任选一份零食" ? "任选两份零食" : s;
+  return String(name == null ? "" : name).replace(/\s+/g, "");
 }
 function colorForPrize(name) {
   const i = PRIZES.indexOf(name);
@@ -521,21 +524,25 @@ function saveRec(rec) {
   });
 }
 // 如果这条抽奖已经关联结算记录，顺手把结算记录里的抽奖快照更新掉
+// ★ v3.69.0：原来要求结算记录里已经有 wheel 数组才更新 → 老记录（没存过）
+//   标记「已领 / 作废」后结算记录不会跟着变。现在没有就新建一条。
 function syncLinkedRec(rec) {
   if (!rec.linkedRec) return;
   cloudGet("records/" + rec.linkedRec).then(function (linked) {
-    if (!linked || !Array.isArray(linked.wheel)) return;
+    if (!linked || typeof linked !== "object") return;
+    if (!Array.isArray(linked.wheel)) linked.wheel = [];
     if (rec.deleted) {
       // 软删：从结算记录的抽奖快照里移除这一条
       linked.wheel = linked.wheel.filter(function (it) { return !it || String(it.drawId) !== String(rec.id); });
       return cloudPut("records/" + rec.linkedRec, linked);
     }
+    const item = { drawId: rec.id, t: hmOf(rec), prize: rec.prize, kind: rec.kind, holder: holderText(rec).replace(/^⚠️ /, ""), expiresOn: rec.expiresOn || "", status: statusOf(rec) };
+    let found = false;
     linked.wheel = linked.wheel.map(function (it) {
-      if (it && String(it.drawId) === String(rec.id)) {
-        return { drawId: rec.id, t: hmOf(rec), prize: rec.prize, kind: rec.kind, holder: holderText(rec).replace(/^⚠️ /, ""), expiresOn: rec.expiresOn || "", status: statusOf(rec) };
-      }
+      if (it && String(it.drawId) === String(rec.id)) { found = true; return item; }
       return it;
     });
+    if (!found) linked.wheel.push(item);
     return cloudPut("records/" + rec.linkedRec, linked);
   }).catch(function () {});
 }
@@ -680,9 +687,24 @@ window.addEventListener("resize", function () {
   clearTimeout(chartRzT);
   chartRzT = setTimeout(renderChart, 140);
 });
+// 六个奖项原文跟着转盘走：读云端「幸运转盘奖项」（settings/set_wheel）
+function loadWheelPrizes() {
+  return cloudGet("settings/set_wheel").then(function (row) {
+    if (!row || row.value == null) return;
+    let s = null;
+    try { s = JSON.parse(row.value); } catch (e) {}
+    const saved = Array.isArray(s) ? s : (s && s.prizes);
+    if (Array.isArray(saved) && saved.length === 6 &&
+        saved.every(function (x) { return typeof x === "string" && x.trim(); })) {
+      PRIZES = saved.map(function (x) { return x.trim(); });
+    }
+  }).catch(function () {});
+}
 function refresh() {
   document.getElementById("summary").textContent = "正在读取…";
-  loadDraws().then(function (list) {
+  loadWheelPrizes().then(function () {
+    return loadDraws();
+  }).then(function (list) {
     draws = list;
     render();
   }).catch(function () {
