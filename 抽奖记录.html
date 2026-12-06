@@ -8,7 +8,8 @@
 <title>天胡麻将馆 · 抽奖记录</title>
 <style>
 :root{--green:#1d7a4f;--green-dark:#145a3a;--green-soft:#e8f3ee;--bg:#f2f6f3;--card:#fff;--ink:#1f2933;--muted:#6b7280;--line:#e2e8e5;--red:#d93025;--amber:#b45309}
-*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:18px 14px 70px;line-height:1.6}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:18px 14px 70px;line-height:1.6}
 .wrap{max-width:760px;margin:0 auto}
 .head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 h1{font-size:22px;letter-spacing:-.01em}
@@ -22,6 +23,16 @@ h1 small{font-size:12px;color:var(--muted);font-weight:600;margin-left:6px}
 .back{margin-left:auto;color:var(--green-dark);font-size:12.5px;text-decoration:none;font-weight:700}
 .sum{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:12.5px;color:#42514a}
 .sum b{color:var(--green-dark)}.sum .warn{color:var(--red);font-weight:800}
+.chart{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px 12px}
+.chart .chh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px}
+.chart .chh b{font-size:13.5px;color:#26332c}
+.chart .chsub{color:var(--muted);font-weight:600;font-size:11.5px}
+.chartfig{margin-top:6px}
+.chartfig svg{display:block;width:100%;height:auto;overflow:visible}
+.chartfig .empty{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 0}
+.fbar{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;background:#f2f8f4;border:1px solid #cfe5da;border-radius:10px;padding:7px 11px;color:var(--green-dark)}
+.fbar b{color:var(--green-dark)}
+.fbar button{margin-left:auto;border:1px solid #cfe5da;background:#fff;color:var(--green-dark);border-radius:8px;padding:2px 9px;font:800 11px system-ui;cursor:pointer;font-family:inherit}
 .list{margin-top:14px}
 .group{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px;background:#fff}
 .gh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 13px;background:#f7faf8;border-bottom:1px solid var(--line);font-size:13px;font-weight:800}
@@ -73,6 +84,18 @@ label.f{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:2
     <button class="tbtn" id="staffBtn">🔓 员工模式</button>
   </div>
   <div class="sum" id="summary">正在读取…</div>
+  <div class="chart" id="chartCard">
+    <div class="chh">
+      <b>🎯 奖项分布</b>
+      <span class="chsub" id="chartSub"></span>
+      <span class="chsub" id="chartHint" style="margin-left:auto;color:#8a9690">点奖项可只看这一类</span>
+    </div>
+    <div class="chartfig" id="chartFig"></div>
+  </div>
+  <div class="fbar" id="filterBar" hidden>
+    <span>只看：<b id="filterName"></b> <span id="filterCnt"></span></span>
+    <button type="button" id="filterClear">✕ 清除筛选</button>
+  </div>
   <div class="list" id="list"></div>
   <div class="export">
     <button id="exportBtn">📥 导出 CSV</button>
@@ -284,8 +307,127 @@ function hmOf(rec) {
   try { const d = new Date(rec.at); if (!isNaN(d)) return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); } catch (e) {}
   return "";
 }
+// ★ v3.66.1：奖项分布环形图（项目名直接标在图上，外引线；点奖项只看这一类）
+const CHART_COLORS = ["#2f8f5b", "#d9a13b", "#7c5cbf", "#3b82c4", "#c05a8e", "#e07b39"];
+const CHART_EXTRA = ["#8a6f4b", "#4f8f8f", "#a05a5a", "#6b6b9e"];
+let prizeFilter = "";
+
+function normPrize(name) {
+  const s = String(name == null ? "" : name).replace(/\s+/g, "");
+  return s === "任选一份零食" ? "任选两份零食" : s;
+}
+function colorForPrize(name) {
+  const i = PRIZES.indexOf(name);
+  if (i >= 0) return CHART_COLORS[i % CHART_COLORS.length];
+  let h = 0;
+  for (let k = 0; k < name.length; k++) h = (h * 31 + name.charCodeAt(k)) >>> 0;
+  return CHART_EXTRA[h % CHART_EXTRA.length];
+}
+function estTextW(str, fs) {
+  let w = 0;
+  for (const ch of String(str)) w += /[\u4e00-\u9fa5]/.test(ch) ? fs : fs * 0.58;
+  return w;
+}
+function fmtPct(v, total) { return total ? Math.round(v / total * 100) + "%" : "0%"; }
+function chartItems() {
+  const map = {};
+  draws.forEach(function (r) {
+    if (r.deleted && !staffUnlocked) return;
+    const k = normPrize(r.prize) || "未记录";
+    map[k] = (map[k] || 0) + 1;
+  });
+  return Object.keys(map).map(function (k) {
+    return { label: k, value: map[k], color: colorForPrize(k) };
+  }).sort(function (a, b) { return b.value - a.value; });
+}
+function renderChart() {
+  const wrap = document.getElementById("chartFig");
+  const sub = document.getElementById("chartSub");
+  if (!wrap) return;
+  const items = chartItems();
+  const total = items.reduce(function (a, d) { return a + d.value; }, 0);
+  const rangeText = range === "today" ? "今天" : range === "week" ? "近 7 天" : "全部";
+  if (sub) sub.textContent = total ? rangeText + "：" + total + " 次 · " + items.length + " 种奖" : rangeText;
+  if (!items.length) {
+    wrap.innerHTML = '<div class="empty">这段时间没有抽奖记录</div>';
+    return;
+  }
+
+  const W = Math.max(300, Math.min(700, wrap.clientWidth || 660));
+  const fs = 11.5;
+  const nameFs = W >= 420 ? 12 : 11.5;
+  const maxW = Math.max.apply(null, items.map(function (d) { return estTextW(d.label, nameFs); }).concat([estTextW("99 次 · 100%", fs)]));
+  let r = 150;
+  for (let i = 0; i < 3; i++) {
+    const swg = Math.max(18, Math.min(36, r * 0.32));
+    r = Math.min(150, Math.max(46, W / 2 - 31 - maxW - swg / 2));
+  }
+  const sw = Math.max(18, Math.min(36, r * 0.32));
+  const rOut = r + sw / 2;
+  const H = Math.max(2 * (rOut + 12) + 16, 210);
+  const cx = W / 2, cy = H / 2;
+  const C = 2 * Math.PI * r;
+
+  let acc = 0;
+  const segs = [], labels = [];
+  items.forEach(function (d) {
+    const frac = d.value / total;
+    const len = frac * C;
+    const off = -acc * C;
+    const ang = (-90 + (acc + frac / 2) * 360) * Math.PI / 180;
+    acc += frac;
+    segs.push('<circle class="seg" data-p="' + esc(d.label) + '" cx="' + cx + '" cy="' + cy + '" r="' + r +
+      '" fill="none" stroke="' + d.color + '" stroke-width="' + sw +
+      '" stroke-dasharray="' + len + " " + (C - len) + '" stroke-dashoffset="' + off +
+      '" style="cursor:pointer;transition:stroke-width .15s"><title>' + esc(d.label) + "：" + d.value + " 次 · " + fmtPct(d.value, total) + "</title></circle>");
+    labels.push({ d: d, ang: ang, side: Math.cos(ang) >= 0 ? 1 : -1, y0: cy + Math.sin(ang) * (rOut + 20) });
+  });
+
+  const gap = 25;
+  let outMarkup = "";
+  [-1, 1].forEach(function (side) {
+    const arr = labels.filter(function (l) { return l.side === side; }).sort(function (a, b) { return a.y0 - b.y0; });
+    const top = 18, bot = H - 32;
+    arr.forEach(function (l, i) { l.y = Math.max(l.y0, i > 0 ? arr[i - 1].y + gap : top); });
+    if (arr.length && arr[arr.length - 1].y > bot) {
+      arr[arr.length - 1].y = bot;
+      for (let i = arr.length - 2; i >= 0; i--) arr[i].y = Math.min(arr[i].y, arr[i + 1].y - gap);
+      if (arr[0].y < top) arr.forEach(function (l, i) { l.y = top + i * gap; });
+    }
+    arr.forEach(function (l) {
+      const p1x = cx + Math.cos(l.ang) * rOut, p1y = cy + Math.sin(l.ang) * rOut;
+      const p2x = cx + Math.cos(l.ang) * (rOut + 12), p2y = cy + Math.sin(l.ang) * (rOut + 12);
+      const anchorX = side > 0 ? cx + rOut + 22 : cx - rOut - 22;
+      const tx = side > 0 ? anchorX + 5 : anchorX - 5;
+      const anchor = side > 0 ? "start" : "end";
+      const on = prizeFilter === l.d.label;
+      outMarkup += '<g class="lbl" data-p="' + esc(l.d.label) + '" style="cursor:pointer">' +
+        '<path d="M' + p1x.toFixed(1) + " " + p1y.toFixed(1) + "L" + p2x.toFixed(1) + " " + p2y.toFixed(1) +
+        "L" + anchorX.toFixed(1) + " " + l.y.toFixed(1) + '" fill="none" stroke="' + l.d.color + '" stroke-width="' + (on ? 1.9 : 1.2) + '" opacity="' + (on ? 1 : 0.6) + '"/>' +
+        '<circle cx="' + p1x.toFixed(1) + '" cy="' + p1y.toFixed(1) + '" r="2.6" fill="' + l.d.color + '"/>' +
+        '<text x="' + tx.toFixed(1) + '" y="' + (l.y - 3).toFixed(1) + '" text-anchor="' + anchor + '" font-size="' + nameFs + '" font-weight="800" fill="' + (on ? "#145a3a" : "#26332c") + '">' + esc(l.d.label) + '</text>' +
+        '<text x="' + tx.toFixed(1) + '" y="' + (l.y + 9).toFixed(1) + '" text-anchor="' + anchor + '" font-size="' + fs + '" font-weight="700" fill="#8a9690">' + l.d.value + " 次 · " + fmtPct(l.d.value, total) + '</text>' +
+        "</g>";
+    });
+  });
+
+  const midFs = Math.min(42, Math.max(22, r * 0.28));
+  wrap.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="奖项分布环形图">' +
+    '<g transform="rotate(-90 ' + cx + " " + cy + ')">' + segs.join("") + "</g>" +
+    '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="' + midFs + '" font-weight="900" fill="#1f2933">' + total + "</text>" +
+    '<text x="' + cx + '" y="' + (cy + midFs * 0.72) + '" text-anchor="middle" font-size="' + Math.max(9, Math.min(12, r * 0.09)) + '" font-weight="700" fill="#8a9690">总抽奖次数</text>' +
+    outMarkup + "</svg>";
+
+  wrap.querySelectorAll(".seg").forEach(function (el) {
+    el.addEventListener("mouseenter", function () { el.setAttribute("stroke-width", String(sw + 5)); });
+    el.addEventListener("mouseleave", function () { el.setAttribute("stroke-width", String(sw)); });
+  });
+}
+
 function render() {
-  const rows = draws.slice().sort(sortRows).filter(function (r) { return !r.deleted || staffUnlocked; });
+  const all = draws.slice().sort(sortRows).filter(function (r) { return !r.deleted || staffUnlocked; });
+  renderChart();
+  const rows = prizeFilter ? all.filter(function (r) { return normPrize(r.prize) === prizeFilter; }) : all;
   const today = draws.filter(function (r) { return r.day === todayStr() && !r.deleted; });
   const newCnt = today.filter(function (r) { return statusOf(r) === "new"; }).length;
   const claimedCnt = today.filter(function (r) { return statusOf(r) === "claimed"; }).length;
@@ -344,7 +486,13 @@ function render() {
   });
   document.getElementById("list").innerHTML = html;
   bindList();
-  document.getElementById("exportBtn").disabled = !rows.length;
+  document.getElementById("exportBtn").disabled = !all.length;
+  const bar = document.getElementById("filterBar");
+  bar.hidden = !prizeFilter;
+  if (prizeFilter) {
+    document.getElementById("filterName").textContent = prizeFilter;
+    document.getElementById("filterCnt").textContent = "· 列表 " + rows.length + " 条";
+  }
 }
 function bindList() {
   document.querySelectorAll('[data-claim]').forEach(function (b) {
@@ -513,8 +661,24 @@ document.getElementById("rangeChips").addEventListener("click", function (e) {
   const b = e.target.closest("button[data-range]");
   if (!b) return;
   range = b.getAttribute("data-range");
+  prizeFilter = "";
   document.querySelectorAll("#rangeChips button").forEach(function (x) { x.classList.toggle("on", x === b); });
   refresh();
+});
+// ★ v3.66.1：点环形图里的奖项 → 只列这一类；再点一次 / 点「清除筛选」恢复
+document.getElementById("chartFig").addEventListener("click", function (e) {
+  const el = e.target.closest ? e.target.closest(".seg,.lbl") : null;
+  if (!el) return;
+  const p = el.getAttribute("data-p");
+  if (!p) return;
+  prizeFilter = prizeFilter === p ? "" : p;
+  render();
+});
+document.getElementById("filterClear").addEventListener("click", function () { prizeFilter = ""; render(); });
+let chartRzT = 0;
+window.addEventListener("resize", function () {
+  clearTimeout(chartRzT);
+  chartRzT = setTimeout(renderChart, 140);
 });
 function refresh() {
   document.getElementById("summary").textContent = "正在读取…";
@@ -524,6 +688,7 @@ function refresh() {
   }).catch(function () {
     document.getElementById("summary").textContent = "读不到云端数据，请检查网络后刷新";
     document.getElementById("list").innerHTML = '<div class="empty">读不到抽奖记录</div>';
+    renderChart();
   });
 }
 document.getElementById("exportBtn").addEventListener("click", function () {

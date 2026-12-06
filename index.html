@@ -6225,8 +6225,8 @@ body.dark .rec-wheel { color:#86efac; }
   // ------------------------------------------------------------
   //  v2.6.1  之前的版本
   // ============================================================
-  var APP_VER = "v3.66.0";
-  var APP_DATE = "2026-12-06";
+  var APP_VER = "v3.68.0";
+  var APP_DATE = "2026-12-07";
 
   // >>> APP_CHANGELOG BEGIN（自动生成，勿手改）
   // ============================================================
@@ -6237,6 +6237,20 @@ body.dark .rec-wheel { color:#86efac; }
   //     完整历史在 版本记录.md（弹窗底部有 GitHub 链接）
   // ============================================================
   var APP_CHANGELOG = [
+    { ver: "v3.68.0", date: "2026-12-07", sum: "台费按人分改成每人同额，一个数字输 N 次", items: [
+      "调整 「台费 4 人分」「按人分账」「编辑记录平分台费」都改成同额：台费除以人数后每人向上取整到分，N 个人金额完全一样，刷卡实收也一样，店员只输一个数字按 N 次",
+      "调整 多出的几分钱并进本桌台费，按台费计算规则处理，不显示「多收」，明细合计与应收始终一致，不再出现「还差 / 超出」提示",
+      "调整 罚款、台费折扣、减免改动后按「台费 ÷ 人数」重新平均分，结算记录存同额人数，编辑记录时台费与各笔金额保持原样",
+      "调整 「看人民币账单」的台费人均改为同口径向上取整",
+      "测试 新增 `case_share_fee_equal` 与 `case_edit_record_equal_split` 界面用例"
+    ] },
+    { ver: "v3.67.0", date: "2026-12-07", sum: "抽奖记录加奖项分布环形图，点奖项筛列表", items: [
+      "新增 抽奖记录页顶部奖项分布环形图，按今天 / 近 7 天 / 全部统计，中心显示总次数",
+      "新增 项目名、次数、占比直接标在扇区旁边（外引线），小扇区自动错开、手机上不出界，历史奖项名归一到当前名称",
+      "新增 点奖项或扇区只看这一类，再点一次或点「✕ 清除筛选」恢复",
+      "调整 切换今天 / 近 7 天 / 全部时清空筛选",
+      "测试 新增 `工具/抽奖记录页测试.py`（19 条断言：标签不出画布、点奖项筛选、切范围、手机 390 宽），集成测试与界面测试全过"
+    ] },
     { ver: "v3.66.0", date: "2026-12-06", sum: "结算加「免 1 小时」减免，不用改开台时间", items: [
       "新增 结算弹窗加「🎁 减免」：一键「免 1 小时 −$16」（按当前单价）或手填金额，可清除",
       "调整 只减台费，不能超过折后台费，可与台费折扣叠加（先打折再减免），零食、罚款、上次未付不动",
@@ -6322,18 +6336,6 @@ body.dark .rec-wheel { color:#86efac; }
       "修复 系统「抽奖」按钮的链接加 `?v=当前版本`，发布后打开一定是新转盘页，不再被 GitHub Pages 的 10 分钟缓存卡在旧版",
       "调整 转盘页加 no-cache 声明",
       "测试 线上确认新链接、新按钮与输入框 16px"
-    ] },
-    { ver: "v3.62.1", date: "2026-12-01", sum: "转盘加刷新和退回系统按钮，修复输入框缩放", items: [
-      "新增 转盘页加「🔄 刷新页面」按钮，重新载入并读取云端最新奖项",
-      "新增 转盘页加「✕ 关闭退回系统」按钮，能关标签页就关掉，关不掉就回到系统首页",
-      "修复 编辑奖项的输入框字号只有 13px，iPhone 点一下会整页放大，改成 16px 不再缩放",
-      "测试 本地验证按钮、输入框字号、云端读取与发布门禁"
-    ] },
-    { ver: "v3.62.0", date: "2026-12-01", sum: "顶部加抽奖入口，幸运转盘全店共享", items: [
-      "新增 页面顶部正中间「🎰 抽奖」按钮，点开新标签页打开幸运转盘",
-      "新增 幸运转盘独立页面 `幸运转盘.html`，六格奖项和概率可改，转约 3.6 秒出结果",
-      "新增 奖项和概率存 Firebase 设置 `settings/set_wheel`，所有设备共用一套，没网先存本机、联网自动补传",
-      "测试 本地验证入口、云端读写、跨设备同步与集成测试"
     ] },
   ];
   // <<< APP_CHANGELOG END（自动生成，勿手改）
@@ -8889,6 +8891,10 @@ body.dark .rec-wheel { color:#86efac; }
 
   // ---------- 分账结算 ----------
   var settleParts = [];
+  // ★ v3.68.0：同额分账的【人数】（0 = 不启用）
+  //   启用后台费按「人均向上取整到分」收：4 人分时每人金额完全一样，店员一个数字输四次。
+  //   多出来的几分钱并进本桌台费里，不当"多收"提示，账面自洽（用户定的台费规则）。
+  var settleEqualN = 0;
 
   function openSettleModal(id, startTs, endTs) {
     var t = state.tables[id];
@@ -8896,6 +8902,7 @@ body.dark .rec-wheel { color:#86efac; }
     editBillIdx = null;
     editBillRate = 0;
     settleDiscountPct = 100;                 // ★ v3.63.0：每次打开都先不打折
+    settleEqualN = 0;                        // ★ v3.68.0：每次打开都先不按人凑整（整单收款按真实台费）
     settleData = { id: id, startTs: startTs, endTs: endTs, shortChoice: "", shortTouched: false, _extras: null };
     renderDiscountChips();
     settleDiscountInputSet(100);
@@ -8996,6 +9003,7 @@ body.dark .rec-wheel { color:#86efac; }
     settleOverlay.classList.remove("sp-advanced");
     settleData = null;
     settleParts = [];
+    settleEqualN = 0;
     settleDiscountPct = 100;
     billMode = "settle";
     editBillIdx = null;
@@ -9032,7 +9040,18 @@ body.dark .rec-wheel { color:#86efac; }
     // ★ v3.66.0：固定减免（抽奖免 1 小时等）只减台费，不能减成负数
     var tableDiscSum = round2(tableFeeDisc + mgFeeDisc);
     var offAmt = round2(Math.min(Math.max(0, Number(settleOffAmt) || 0), tableDiscSum));
-    var tableAll = round2(tableDiscSum - offAmt + mgRest + fine);  // 台费总额（折后 − 减免 + 合并 + 罚款）
+    var tableAllRaw = round2(tableDiscSum - offAmt + mgRest + fine);  // 台费总额（折后 − 减免 + 合并 + 罚款）
+    // ★ v3.68.0：同额分账 = 台费按【人均向上取整到分】收（用户定的台费计算规则）
+    //   4 人分 $73.49 → 每人 $18.38，台费变成 $73.52；多出来的几分钱并进本桌台费，
+    //   不做成"多收"提示，账单 / 记录 / 群文案 / 统计全部同一个数。
+    var eqN = (settleEqualN > 1) ? settleEqualN : 0;
+    var tableAll = tableAllRaw, equalEach = 0;
+    if (eqN > 0) {
+      var equalCents = Math.ceil(Math.round(tableAllRaw * 100) / eqN) * eqN;
+      tableAll = round2(equalCents / 100);
+      equalEach = round2(tableAll / eqN);
+      tableFeeDisc = round2(tableFeeDisc + (tableAll - tableAllRaw));   // 零头并进本桌台费
+    }
     var full = round2(tableAll + other);                // 这一场的全额
     // 编辑历史记录时不再叠加「这张桌上次没付」（那笔钱属于现在的桌台状态，不是这条记录）
     var carry = (billMode === "edit") ? 0 : round2(Number(state.tables[settleData.id].carry) || 0);
@@ -9045,8 +9064,11 @@ body.dark .rec-wheel { color:#86efac; }
       discountPct: pct, discountAmt: discountAmt, rawTable: rawTable,
       offAmt: offAmt, offLabel: (offAmt > 0.005 ? settleOffLabel : ""),
       fine: fine,
-      tableAll: tableAll, full: full, carry: carry, total: total,
-      perTable: round2(tableAll / 4), perShare: round2(tableAll / 4),
+      tableAll: tableAll, tableAllRaw: tableAllRaw,
+      equalN: eqN, equalEach: equalEach,
+      full: full, carry: carry, total: total,
+      perTable: eqN === 4 ? equalEach : round2(tableAll / 4),
+      perShare: eqN > 1 ? equalEach : round2(tableAll / 4),
       balanceUse: 0, due: total
     };
   }
@@ -9063,8 +9085,9 @@ body.dark .rec-wheel { color:#86efac; }
     // ★ v3.57.0：罚款是台费的子类 → 账单台费行是「纯台费 + 罚款」的人均 × 4，
     //   这里必须用同一个口径，才能保持「看账单的 ¥ = 结算实收的 ¥」
     var fee = round2(b.tableFee + (b.fine || 0));
-    // 台费：账单写「人均 ¥x × 4 = ¥合计」（人均先四舍五入）
-    var perFee = round2(fee / 4);
+    // 台费：账单写「人均 ¥x × 4 = ¥合计」
+    // ★ v3.68.0：4 人同额分账时人均向上取整到分（和结算里每人付的一致）
+    var perFee = (b.equalN === 4) ? round2(Math.ceil(Math.round(fee * 100) / 4) / 100) : round2(fee / 4);
     var feeRmb = round2(round2(perFee * fx) * 4);
     // 零食：账单写「¥单价 × 数量」（单价先四舍五入）
     // ★ v3.53.0：用 splitItems()（编辑模式下 = 这条记录当时的零食明细）
@@ -9151,7 +9174,7 @@ body.dark .rec-wheel { color:#86efac; }
   // 会员余额只能抵台费（含上次未付），不能抵零食饮料
   function settleTableCap(b) { return round2((b.tableAll || 0) + (b.carry || 0)); }
 
-  function syncParts(parts, due, other) {
+  function syncParts(parts, due, other, bill) {
     if (!parts.length) {
       var snackPart = round2(other || 0);
       var tablePart = round2(due - snackPart);
@@ -9163,6 +9186,22 @@ body.dark .rec-wheel { color:#86efac; }
         parts.push({ amount: round2(due), payType: "card", rmb: null, label: "" });
       }
       return;
+    }
+    // ★ v3.68.0：同额分账时（台费 4 人分 / 按人分账），台费跟着改（罚款·折扣·减免）
+    //   就按「台费 ÷ 人数」重新平均分 —— 不能把差额全压到最后一个人身上，否则又变成两个数字。
+    //   只在「每笔金额都一样、且不是台费+零食合并笔」时才重排：店员手动改过某一笔就不动。
+    var eqN = (bill && bill.equalN > 1) ? bill.equalN : 0;
+    if (eqN > 0 && parts.length === eqN) {
+      var allSame = true, anySnack = false, p0amt = Number(parts[0].amount) || 0;
+      for (var q = 0; q < parts.length; q++) {
+        if (Number(parts[q].snackAmt) > 0.005) anySnack = true;
+        if (Math.abs((Number(parts[q].amount) || 0) - p0amt) > 0.005) allSame = false;
+      }
+      if (allSame && !anySnack && bill.tableAll > 0.005) {
+        var eachEq = round2(bill.tableAll / eqN);
+        for (var q2 = 0; q2 < parts.length; q2++) parts[q2].amount = eachEq;
+        return;
+      }
     }
     var sum = 0, i;
     for (i = 0; i < parts.length; i++) sum = round2(sum + (Number(parts[i].amount) || 0));
@@ -9420,7 +9459,7 @@ body.dark .rec-wheel { color:#86efac; }
   function refreshSettle() {
     if (!settleData) return;
     var b = settleBill();
-    syncParts(settleParts, b.due, b.other);
+    syncParts(settleParts, b.due, b.other, b);
     // ★ 会员余额不能抵零食：
     //   ① 纯"零食"那笔 → 直接改回现金
     //   ② 合并笔（台费+零食）被改成会员 → 自动把零食那部分拆出来单收
@@ -9474,6 +9513,7 @@ body.dark .rec-wheel { color:#86efac; }
       (b.fine > 0.005 ? ("＋ ⚖️ 罚款 <b style='color:#b45309;'>" + fmtMoney(b.fine) +
         "</b>　<span style='color:var(--muted);'>（不打折）</span><br>") : "") +
       (b.mg ? ("合并桌其它（零食/欠款）：<b>" + fmtMoney(round2(b.mgSumRaw - b.mgFee)) + "</b><br>") : "") +
+      (b.equalN > 1 ? ("👥 " + b.equalN + " 人同额：每人 <b>" + fmtMoney(b.equalEach) + "</b><br>") : "") +
       "台费合计" + (b.fine > 0.005 ? "（含罚款）" : "") + "：<b>" + fmtMoney(b.tableAll) + "</b><br>" +
       "零食等其它：<b>" + fmtMoney(b.other) + "</b><br>" +
       "本场全额：<b>" + fmtMoney(b.full) + "</b>" +
@@ -9484,7 +9524,9 @@ body.dark .rec-wheel { color:#86efac; }
     document.getElementById("sRef").innerHTML =
       "台费" + (b.fine > 0.005 ? "（含罚款）" : "") + (discOn ? "（已打" + discountLabel(b.discountPct) + "）" : "") +
       " <b>" + fmtMoney(b.tableAll) +
-      "</b> <span style='color:var(--muted);'>（按「按人分账」里的人数平分）</span>" +
+      "</b> <span style='color:var(--muted);'>" +
+      (b.equalN > 1 ? ("（" + b.equalN + " 人同额，每人 " + fmtMoney(b.equalEach) + "）")
+                    : "（按「按人分账」里的人数平分）") + "</span>" +
       (b.carry > 0.005 ? "　＋ 上次未付 <b>" + fmtMoney(b.carry) + "</b>" : "") +
       "　<span style='color:var(--green-dark);'>（会员余额可抵）</span>" +
       (b.other > 0.005 ? "　｜　零食饮料 <b>" + fmtMoney(b.other) + "</b>　<span style='color:#b45309;'>（只能用 现金/刷卡/人民币，会员余额不能抵）</span>" : "");
@@ -9739,20 +9781,25 @@ body.dark .rec-wheel { color:#86efac; }
     updateSettleTotals();
   }
   document.getElementById("sAllOne").addEventListener("click", function () {
+    // ★ v3.68.0：一人全付 = 回到整单，台费按真实金额（不按人凑整）
+    settleEqualN = 0;
     var b = settleBill();
     setSettleParts([{ amount: b.due, payType: "card", rmb: null, label: "" }]);
   });
   // ★ 台费按 N 人各一份（快捷按钮 ✗ 用户说 4 人最常用 ✓）
   //   只分【台费】✗ 不碰零食 —— 零食谁喝的加在谁那笔上 ✓
   //   每笔保留原来选好的收款方式 ✓
+  //   ★ v3.68.0：改成【同额】—— 台费先按人均向上取整到分，N 笔金额完全一样，
+  //     店员在刷卡机上只要输一个数字按 N 次；多出的几分钱并进台费，不再提示"超出"。
   function shareFeeByN(n) {
     n = Math.max(1, Math.min(20, parseInt(n, 10) || 4));
+    settleEqualN = (n > 1 ? n : 0);
     var b = settleBill();
-    var each = round2(b.tableAll / n);
+    var each = n > 1 ? b.equalEach : round2(b.tableAll / n);
     var parts = [];
     for (var i = 0; i < n; i++) {
       parts.push({
-        amount: each,                                          // 最后一笔的零头在 setSettleParts 里会对齐
+        amount: each,
         payType: (settleParts[i] && settleParts[i].payType) || "card",
         rmb: null, label: ""
       });
@@ -9765,6 +9812,8 @@ body.dark .rec-wheel { color:#86efac; }
   var sf4 = document.getElementById("sShareFee4");
   if (sf4) sf4.addEventListener("click", function () {
     shareFeeByN(4);
+    // ★ v3.68.0：整单收款卡片上的「台费 / 应收」跟着同额后的台费重画（不然两处对不上）
+    try { renderSingleUI(); } catch (e0) {}
     var w = document.getElementById("sSplitWrap");
     var stg = document.getElementById("sSplitToggle");
     if (w) w.style.display = "block";                        // 展开收款明细
@@ -9934,6 +9983,7 @@ body.dark .rec-wheel { color:#86efac; }
       rmbSum: rmbSum,
       rmbActual: rmbActual,
       perTable: b.perTable,
+      equalN: b.equalN || 0,                 // ★ v3.68.0：这条是几个人同额分的（0 = 没按人凑整）
       unpaid: shortBy,
       carryIn: b.carry,
       parts: partsRec,
@@ -10088,6 +10138,9 @@ body.dark .rec-wheel { color:#86efac; }
     var recDiscEdit = document.getElementById("sDiscEdit");
     if (recDiscEdit) recDiscEdit.style.display = "none";
     var tableNo = parseInt(rec.tableNo, 10) || 1;
+    // ★ v3.68.0：这条记录当时是「几个人同额」分的 → 沿用，否则一打开编辑台费就被改成真实值、
+    //   明细还会被压到最后一笔。老记录没有 equalN 字段 → 0（按真实台费）。
+    settleEqualN = Math.max(0, parseInt(rec.equalN, 10) || 0);
     settleData = {
       id: tableNo, startTs: sTs, endTs: eTs,
       shortChoice: "", shortTouched: false,
@@ -10210,6 +10263,9 @@ body.dark .rec-wheel { color:#86efac; }
       return o;
     });
     try { spOnSettleOpen(); } catch (e3) { try { console.log(e3); } catch (x3) {} }
+    // ★ v3.68.0：spOnSettleOpen 会 spSetMode("single") 把同额人数清零 → 这里再还原一次，
+    //   否则打开一条「4 人同额」的记录，台费会被改回真实值、明细也会被压到最后一笔。
+    settleEqualN = Math.max(0, parseInt(rec.equalN, 10) || 0);
     // 编辑模式：直接展开「按笔明细」，用记录原来的分笔（不再用整单卡片覆盖）
     settleParts = parts0;
     renderPayRows("sParts", settleParts);
@@ -10231,18 +10287,21 @@ body.dark .rec-wheel { color:#86efac; }
   function editSplitByPeople(n) {
     n = Math.max(1, Math.min(20, parseInt(n, 10) || 4));
     if (!settleData) return;
+    // ★ v3.68.0：同额 —— 先设人数，台费按人均向上取整到分，N 笔金额完全一样
+    settleEqualN = (n > 1 ? n : 0);
     var b = settleBill();
     var all = round2(b.tableAll);
     if (all <= 0.005) {
+      settleEqualN = 0;
       try { toast("这一单没有台费可分", "#b45309"); } catch (e) {}
       return;
     }
-    var cents = Math.round(all * 100), base = Math.floor(cents / n), rem = cents - base * n;
+    var each = n > 1 ? b.equalEach : all;
     var out = [];
     for (var i = 0; i < n; i++) {
       var oldP = settleParts[i] || null;
       out.push({
-        amount: (base + (i < rem ? 1 : 0)) / 100,
+        amount: each,
         payType: (oldP && oldP.payType) || "card",
         rmb: null,
         memberId: (oldP && oldP.memberId) || "",
@@ -10383,6 +10442,7 @@ body.dark .rec-wheel { color:#86efac; }
     rec.rmbSum = rmbSum;
     rec.rmbActual = rmbActual;
     rec.perTable = b.perTable;
+    rec.equalN = b.equalN || 0;               // ★ v3.68.0：同额分账人数（编辑时保持一致）
     rec.unpaid = shortBy > 0.005 ? shortBy : 0;
     rec.parts = partsRec;
     rec.payType = payType;
@@ -10573,16 +10633,15 @@ body.dark .rec-wheel { color:#86efac; }
   }
   function renderSplitResult() {
     var n = splitCurrentN(), items = splitItems();
-    var ms = Math.max(0, settleData.endTs - settleData.startTs);
-    var fee = billFeeOf(ms);
+    // ★ v3.68.0：和 spCalcSplit 用同一个台费口径（settleBill().tableAll，含罚款/合并/折扣）
+    //   + 同额：每人 = 台费 ÷ 人数（向上取整到分），不再"余数给前面几个人"
+    var fee = settleBill().tableAll;
     var per = {}, p2;
     for (p2 = 1; p2 <= n; p2++) per[p2] = 0;
-    var cents = Math.round(fee * 100), fbase = Math.floor(cents / n), frem = cents - fbase * n;
-    // 每个人【自己那份】台费（余数给前面的）
-    // ★ 和 splitApply 用完全一样的两套账（台费 / 零食分开）
+    var perFee = round2(Math.ceil(Math.round(fee * 100) / n) / 100);
     var myFee = {}, feePay = {}, snackOwn = {};
     for (p2 = 1; p2 <= n; p2++) {
-      myFee[p2] = (fbase + (p2 <= frem ? 1 : 0)) / 100;
+      myFee[p2] = perFee;
       feePay[p2] = 0; snackOwn[p2] = 0;
     }
     for (p2 = 1; p2 <= n; p2++) {
@@ -10634,10 +10693,12 @@ body.dark .rec-wheel { color:#86efac; }
     var n = splitCurrentN(), items = splitItems();
     // 台费合计用 settleBill().tableAll：含罚款/合并桌，保证卡片合计 = 本次应收；
     // 零食仍按桌上的 extras 逐项分配（老算法没变）
+    // ★ v3.68.0：台费按【人均向上取整到分】= 每人金额完全一样（用户定的台费规则），
+    //   多出的几分钱已经并进 settleBill 的台费里，所以这里 fee 一定能整除 n。
     var fee = settleBill().tableAll;
-    var cents = Math.round(fee * 100), fbase = Math.floor(cents / n), frem = cents - fbase * n;
+    var perFee = round2(Math.ceil(Math.round(fee * 100) / n) / 100);
     var myFee = {}, feePay = {}, snackOwn = {}, p;
-    for (p = 1; p <= n; p++) { myFee[p] = (fbase + (p <= frem ? 1 : 0)) / 100; feePay[p] = 0; snackOwn[p] = 0; }
+    for (p = 1; p <= n; p++) { myFee[p] = perFee; feePay[p] = 0; snackOwn[p] = 0; }
     for (p = 1; p <= n; p++) { var payer = splitFeePayer[p] || p; feePay[payer] = round2(feePay[payer] + myFee[p]); }
     var itemTotal = 0, unassigned = 0;
     for (var i = 0; i < items.length; i++) {
@@ -10652,7 +10713,7 @@ body.dark .rec-wheel { color:#86efac; }
       }
       if (left > 0) unassigned = round2(unassigned + round2(price * left));
     }
-    return { n: n, items: items, fee: fee, myFee: myFee, feePay: feePay, snackOwn: snackOwn, itemTotal: itemTotal, unassigned: unassigned };
+    return { n: n, items: items, fee: fee, perFee: perFee, myFee: myFee, feePay: feePay, snackOwn: snackOwn, itemTotal: itemTotal, unassigned: unassigned };
   }
   // 每个人选中的收款方式（cash/card/rmb/member）
   // ★ v3.18.0：按人分账默认改成【刷卡】（用户要求；整单本来就默认刷卡）
@@ -11012,6 +11073,8 @@ body.dark .rec-wheel { color:#86efac; }
   }
   function spSetMode(mode) {
     spMode = mode;
+    // ★ v3.68.0：按人分账 = 同额模式（台费按人均向上取整到分）；回整单就恢复真实台费
+    settleEqualN = (mode === "split" && splitCurrentN() > 1) ? splitCurrentN() : 0;
     var s1 = document.getElementById("spSingle"), s2 = document.getElementById("spSplit");
     if (s1) s1.style.display = (mode === "single" ? "block" : "none");
     if (s2) s2.style.display = (mode === "split" ? "block" : "none");
@@ -11261,10 +11324,14 @@ body.dark .rec-wheel { color:#86efac; }
       //   不能走 spBuildParts（那会按「整单收款」把记录原来的分笔冲成一笔）
       el.addEventListener("input", function () {
         if (billMode === "edit") { refreshSettle(); return; }
+        // ★ v3.68.0：点过「台费 4 人分」的同额分账，改罚款/合并桌不能把 N 笔合成一笔
+        //   → 保持同额，按「台费 ÷ 人数」重新平均分
+        if (spMode === "single" && settleEqualN > 1) { refreshSettle(); try { renderSingleUI(); } catch (e0) {} return; }
         spRenderCurrent(); spBuildParts();
       });
       el.addEventListener("change", function () {
         if (billMode === "edit") { refreshSettle(); return; }
+        if (spMode === "single" && settleEqualN > 1) { refreshSettle(); try { renderSingleUI(); } catch (e0) {} return; }
         spRenderCurrent(); spBuildParts();
       });
     });
@@ -11597,7 +11664,11 @@ body.dark .rec-wheel { color:#86efac; }
     document.getElementById("splitPanel").style.display = "none";
   });
   var sn = document.getElementById("splitN");
-  if (sn) sn.addEventListener("input", function () { if (spMode === "split") { splitReset(); spResetMethods(); renderSplitAll(); spBuildSplitParts(); } });
+  if (sn) sn.addEventListener("input", function () {
+    // ★ v3.68.0：人数变了 → 同额分账的人数跟着变，台费重新按人均向上凑整
+    settleEqualN = (spMode === "split" && splitCurrentN() > 1) ? splitCurrentN() : 0;
+    if (spMode === "split") { splitReset(); spResetMethods(); renderSplitAll(); spBuildSplitParts(); }
+  });
   // 数量格改动：只更新结果，不重建表格（否则输入框会失去焦点）
   document.addEventListener("input", function (e) {
     var inp = e.target;
@@ -11653,16 +11724,18 @@ body.dark .rec-wheel { color:#86efac; }
   var sa = document.getElementById("splitApply");
   if (sa) sa.addEventListener("click", function () {
     var n = splitCurrentN(), items = splitItems();
-    var ms = Math.max(0, settleData.endTs - settleData.startTs);
-    var fee = billFeeOf(ms);
     var p2;
-    var cents = Math.round(fee * 100), fbase = Math.floor(cents / n), frem = cents - fbase * n;
+    // ★ v3.68.0：同额 —— 先把人数告诉 settleBill（台费按人均向上凑整到分），
+    //   再取台费，这样 N 个人金额完全一样，跟卡片上显示的一致。
+    settleEqualN = (n > 1 ? n : 0);
+    var fee = settleBill().tableAll;
+    var perFee = round2(Math.ceil(Math.round(fee * 100) / n) / 100);
     // ★ 台费和零食【两套独立的账】，绝对不要事后相减 ✗
     //   （曾经写成 "per[p2] − myFee2" ✗ 结果代付的人零食算成负数消失、
     //     被代付的人台费份额被当成零食 $12.14 ✗）
     var feeOwn = {}, snackOwn = {};          // 各自"自己那份台费" / "自己认领的零食"
     for (p2 = 1; p2 <= n; p2++) {
-      feeOwn[p2] = (fbase + (p2 <= frem ? 1 : 0)) / 100;   // 台费余数给前面的
+      feeOwn[p2] = perFee;
       snackOwn[p2] = 0;
     }
     var unassigned = 0;
@@ -23056,7 +23129,7 @@ document.addEventListener("mousedown", function (e) {
   //  🧾 人民币账单（只看，不发送）
   //  每一行同时显示澳币和人民币；零食按「单价 × 数量」两栏都乘
   // ============================================================
-  function rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct, offAmt, offLabel) {
+  function rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct, offAmt, offLabel, equalN) {
     var t = state.tables[id];
     if (!t) return null;
     var now = Date.now();
@@ -23088,7 +23161,11 @@ document.addEventListener("mousedown", function (e) {
     var lines = [], totalAud = 0, totalRmb = 0;
     // 台费：按 4 人平摊，显示「一个人的台费 × 4 = 总台费」（罚款并进人均）
     var PERSON_N = 4;
-    var perFee = round2(feeAll / PERSON_N);
+    // ★ v3.68.0：同额分账（4 人分）时人均向上取整到分，和结算弹窗里每人付的钱一致；
+    //   没按人分账就还是老样子（四舍五入），账单不受影响。
+    var perFee = (Number(equalN) === PERSON_N)
+      ? round2(Math.ceil(Math.round(feeAll * 100) / PERSON_N) / 100)
+      : round2(feeAll / PERSON_N);
     var feeTotal = round2(perFee * PERSON_N);
     var perRmb = fx > 0 ? round2(perFee * fx) : 0;
     var feeRmbTotal = fx > 0 ? round2(perRmb * PERSON_N) : 0;
@@ -23146,8 +23223,8 @@ document.addEventListener("mousedown", function (e) {
     });
     return { t: t, ms: ms, startTs: startTs, endTs: endTs, forced: forced, fee: fee, fine: fine, feeAll: feeAll, fx: fx, lines: lines, totalAud: totalAud, totalRmb: totalRmb };
   }
-  function openRmbBill(id, startOverride, endOverride, fineOverride, discPct, offAmt, offLabel) {
-    var info = rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct, offAmt, offLabel);
+  function openRmbBill(id, startOverride, endOverride, fineOverride, discPct, offAmt, offLabel, equalN) {
+    var info = rmbBillInfo(id, startOverride, endOverride, fineOverride, discPct, offAmt, offLabel, equalN);
     if (!info) return;
     var t = info.t, now = Date.now();
     var h = '<div class="rb-store">🀄 天胡麻将馆</div>' +
@@ -23187,7 +23264,7 @@ document.addEventListener("mousedown", function (e) {
         var sf = document.getElementById("sFine");
         // ★ v3.63.0：折扣也按当前选的一起算进账单
         openRmbBill(settleData.id, null, null, sf ? (parseFloat(sf.value) || 0) : 0, settleDiscountPct,
-          settleOffAmt, settleOffLabel);
+          settleOffAmt, settleOffLabel, settleEqualN);
       }
       return;
     }
